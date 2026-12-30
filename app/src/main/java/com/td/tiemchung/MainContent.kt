@@ -19,29 +19,15 @@ import com.td.tiemchung.data.*
 
 @Composable
 fun MainVaccinationBody(
-    pad: PaddingValues,
-    children: List<ChildProfile>,
-    selectedChild: ChildProfile?,
-    records: List<VaccineRecord>,
-    onSelectChild: (Int) -> Unit,
-    onAddChild: () -> Unit,
-    onPickAvatar: () -> Unit,
-    onEditChild: () -> Unit,
-    onEditRecord: (VaccineRecord) -> Unit
+    pad: PaddingValues, children: List<ChildProfile>, selectedChild: ChildProfile?,
+    records: List<VaccineRecord>, onSelectChild: (Int) -> Unit, onAddChild: () -> Unit,
+    onPickAvatar: () -> Unit, onEditChild: () -> Unit, onEditRecord: (VaccineRecord) -> Unit
 ) {
     LazyColumn(modifier = Modifier.padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                items(children) { c ->
-                    FilterChip(selected = c.id == selectedChild?.id, onClick = { onSelectChild(c.id) }, shape = RoundedCornerShape(20.dp), label = { Text(c.fullName, fontSize = 13.sp, maxLines = 1) })
-                }
-                item {
-                    AssistChip(
-                        onClick = onAddChild, shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, Color(0xFFD81B60)),
-                        leadingIcon = { Icon(Icons.Default.PersonAdd, null, modifier = Modifier.size(16.dp), tint = Color(0xFFD81B60)) },
-                        label = { Text("Thêm bé", fontSize = 13.sp, color = Color(0xFFD81B60)) }
-                    )
-                }
+                items(children) { c -> FilterChip(selected = c.id == selectedChild?.id, onClick = { onSelectChild(c.id) }, shape = RoundedCornerShape(20.dp), label = { Text(c.fullName, fontSize = 13.sp, maxLines = 1) }) }
+                item { AssistChip(onClick = onAddChild, shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, Color(0xFFD81B60)), leadingIcon = { Icon(Icons.Default.PersonAdd, null, Modifier.size(16.dp), tint = Color(0xFFD81B60)) }, label = { Text("Thêm bé", fontSize = 13.sp, color = Color(0xFFD81B60)) }) }
             }
         }
         selectedChild?.let { child ->
@@ -52,10 +38,10 @@ fun MainVaccinationBody(
                             if (child.avatarUri != null) AsyncImage(model = child.avatarUri, contentDescription = "Avatar", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             else Icon(Icons.Default.AddAPhoto, "Ảnh", tint = Color(0xFFD81B60))
                         }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
                             Text(child.fullName, fontWeight = FontWeight.Bold, color = Color(0xFFD81B60))
-                            Text("Ngày sinh: ${child.dob} | ${child.gender}")
+                            Text("Ngày sinh: ${child.dob} | Giới tính: ${child.gender}")
                             Text("Mã TCQG: ${child.nationalImmunizationId}")
                             Text("Địa chỉ: ${child.address}")
                         }
@@ -67,11 +53,7 @@ fun MainVaccinationBody(
         items(records) { r ->
             Card(colors = CardDefaults.cardColors(containerColor = if (r.isCompleted) Color.White else Color(0xFFFFF3E0)), modifier = Modifier.fillMaxWidth().clickable { onEditRecord(r) }) {
                 Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("${r.vaccineName} (${r.doseNumber})", fontWeight = FontWeight.Bold)
-                        Text("Phòng bệnh: ${r.diseaseName}")
-                        Text("Ngày: ${r.dateAdministered} | ${r.facility}")
-                    }
+                    Column(Modifier.weight(1f)) { Text("${r.vaccineName} (${r.doseNumber})", fontWeight = FontWeight.Bold); Text("Phòng bệnh: ${r.diseaseName}"); Text("Ngày: ${r.dateAdministered} | ${r.facility}") }
                     Icon(if (r.isCompleted) Icons.Default.CheckCircle else Icons.Default.NotificationsActive, null, tint = if (r.isCompleted) Color(0xFF2E7D32) else Color(0xFFE65100))
                 }
             }
