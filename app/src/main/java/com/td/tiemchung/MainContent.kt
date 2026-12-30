@@ -51,9 +51,20 @@ fun MainVaccinationBody(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(value = query, onValueChange = { query = it }, placeholder = { Text("Tìm tên vắc-xin hoặc bệnh...", fontSize = 13.sp) }, leadingIcon = { Icon(Icons.Default.Search, null, Modifier.size(18.dp)) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = filterTab == 0, onClick = { filterTab = 0 }, modifier = Modifier.weight(1f), label = { Text("Tất cả (${records.size})", fontSize = 11.sp, maxLines = 1) })
-                    FilterChip(selected = filterTab == 1, onClick = { filterTab = 1 }, modifier = Modifier.weight(1f), label = { Text("Đã tiêm ($doneCount)", fontSize = 11.sp, maxLines = 1) })
-                    FilterChip(selected = filterTab == 2, onClick = { filterTab = 2 }, modifier = Modifier.weight(1f), label = { Text("Sắp tới (${records.size - doneCount})", fontSize = 11.sp, maxLines = 1) })
+                    val tabs = listOf(
+                        Triple("Tất cả (${records.size})", Color(0xFFD81B60), Color(0xFFFCE4EC)),
+                        Triple("Đã tiêm ($doneCount)", Color(0xFF2E7D32), Color(0xFFE8F5E9)),
+                        Triple("Sắp tới (${records.size - doneCount})", Color(0xFFE65100), Color(0xFFFFF3E0))
+                    )
+                    tabs.forEachIndexed { idx, (label, dark, light) ->
+                        val active = filterTab == idx
+                        FilterChip(
+                            selected = active, onClick = { filterTab = idx }, modifier = Modifier.weight(1f),
+                            colors = FilterChipDefaults.filterChipColors(containerColor = light, labelColor = dark, selectedContainerColor = dark, selectedLabelColor = Color.White),
+                            border = BorderStroke(1.dp, dark.copy(alpha = 0.5f)),
+                            label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+                        )
+                    }
                 }
             }
         }
