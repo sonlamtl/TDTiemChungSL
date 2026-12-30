@@ -79,6 +79,12 @@ class MainActivity : ComponentActivity() {
                         val u = (children + ChildProfile(nextId, "BÉ THỨ $nextId", "01/01/2026", "Nữ", "NEW-00$nextId", "", "Chơn Thành, Đồng Nai", "0866.493.193")).toMutableList()
                         children = u; selectedId = nextId; AppStorage.saveChildren(context, u)
                     },
+                    onDeleteChild = { del ->
+                        val uC = children.filter { it.id != del.id }.toMutableList()
+                        val uR = allRecords.filter { it.childId != del.id }.toMutableList()
+                        children = uC; allRecords = uR; if (selectedId == del.id) selectedId = uC.first().id
+                        AppStorage.saveChildren(context, uC); AppStorage.saveRecords(context, uR)
+                    },
                     onPickAvatar = { avatarPicker.launch(arrayOf("image/*")) },
                     onEditChild = { showEditChild = true },
                     onEditRecord = { r -> editingRecord = r; defaultCompletedMode = r.isCompleted; showEditRecord = true }
