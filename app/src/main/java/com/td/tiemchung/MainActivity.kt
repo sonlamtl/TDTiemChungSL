@@ -45,22 +45,28 @@ class MainActivity : ComponentActivity() {
                     children = u; AppStorage.saveChildren(context, u)
                 }
             }
+            val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> uri?.let { BackupHelper.exportJson(context, it) } }
+            val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { BackupHelper.importJson(context, it) { c, r -> children = c; allRecords = r; selectedId = c.first().id } } }
 
             Scaffold(
                 topBar = {
                     TopAppBar(
-                        title = { Text("TD Tiêm Chủng SL", fontWeight = FontWeight.Bold, color = Color.White) },
+                        title = { Text("TD Tiêm Chủng SL", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 18.sp) },
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFD81B60)),
-                        actions = { IconButton(onClick = { selectedChild?.let { PdfExporter.exportAndPreviewPdf(context, it, childRecords) } }) { Icon(Icons.Default.PictureAsPdf, "PDF", tint = Color.White) } }
+                        actions = {
+                            IconButton(onClick = { backupLauncher.launch("SaoLuu_TiemChung_SL.json") }) { Icon(Icons.Default.CloudUpload, "Sao lưu", tint = Color.White) }
+                            IconButton(onClick = { restoreLauncher.launch(arrayOf("application/json", "*/*")) }) { Icon(Icons.Default.CloudDownload, "Khôi phục", tint = Color.White) }
+                            IconButton(onClick = { selectedChild?.let { PdfExporter.exportAndPreviewPdf(context, it, childRecords) } }) { Icon(Icons.Default.PictureAsPdf, "PDF", tint = Color.White) }
+                        }
                     )
                 },
                 bottomBar = {
                     Row(modifier = Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(onClick = { editingRecord = null; defaultCompletedMode = true; showEditRecord = true }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD81B60)), modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
-                            Icon(Icons.Default.CheckCircle, null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Mũi đã tiêm", fontSize = 13.sp)
+                            Icon(Icons.Default.CheckCircle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Mũi đã tiêm", fontSize = 13.sp)
                         }
                         Button(onClick = { editingRecord = null; defaultCompletedMode = false; showEditRecord = true }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE65100)), modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
-                            Icon(Icons.Default.AlarmAdd, null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Mũi tiêm nhắc", fontSize = 13.sp)
+                            Icon(Icons.Default.AlarmAdd, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Mũi tiêm nhắc", fontSize = 13.sp)
                         }
                     }
                 }
