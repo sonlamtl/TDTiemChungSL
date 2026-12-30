@@ -3,7 +3,6 @@ package com.td.tiemchung
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -48,6 +47,7 @@ fun EditChildDialog(
 fun EditVaccineDialog(
     childId: Int,
     record: VaccineRecord?,
+    defaultCompleted: Boolean,
     nextId: Int,
     onDismiss: () -> Unit,
     onSave: (VaccineRecord) -> Unit,
@@ -55,28 +55,35 @@ fun EditVaccineDialog(
 ) {
     var vaccine by remember { mutableStateOf(record?.vaccineName ?: "") }
     var disease by remember { mutableStateOf(record?.diseaseName ?: "") }
-    var dose by remember { mutableStateOf(record?.doseNumber ?: "Mũi 1") }
-    var date by remember { mutableStateOf(record?.dateAdministered ?: "30/12/2026") }
+    var dose by remember { mutableStateOf(record?.doseNumber ?: if (defaultCompleted) "Mũi 1" else "Mũi nhắc") }
+    var date by remember { mutableStateOf(record?.dateAdministered ?: if (defaultCompleted) "30/12/2026" else "01/08/2027") }
     var facility by remember { mutableStateOf(record?.facility ?: "VNVC Chơn Thành") }
-    var completed by remember { mutableStateOf(record?.isCompleted ?: true) }
+    var completed by remember { mutableStateOf(record?.isCompleted ?: defaultCompleted) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Thông tin mũi tiêm") },
+        title = { Text(if (completed) "Ghi nhận mũi đã tiêm" else "Đặt lịch mũi tiêm nhắc") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = completed, onClick = { completed = true }, label = { Text("Đã tiêm") })
+                    FilterChip(selected = !completed, onClick = { completed = false }, label = { Text("Hẹn tiêm nhắc") })
+                }
                 OutlinedTextField(value = vaccine, onValueChange = { vaccine = it }, label = { Text("Tên vắc-xin") })
                 OutlinedTextField(value = disease, onValueChange = { disease = it }, label = { Text("Bệnh phòng ngừa") })
-                OutlinedTextField(value = dose, onValueChange = { dose = it }, label = { Text("Mũi số") })
-                OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("Ngày (dd/MM/yyyy)") })
-                OutlinedTextField(value = facility, onValueChange = { facility = it }, label = { Text("Cơ sở tiêm") })
-                Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(checked = completed, onCheckedChange = { completed = it }); Text("Đã tiêm xong") }
+                OutlinedTextField(value = dose, onValueChange = { dose = it }, label = { Text("Mũi số / Mũi nhắc") })
+                OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text(if (completed) "Ngày đã tiêm (dd/MM/yyyy)" else "Ngày hẹn nhắc (dd/MM/yyyy)") })
+                OutlinedTextField(value = facility, onValueChange = { facility = it }, label = { Text("Cơ sở tiêm chủng") })
             }
         },
         confirmButton = {
-            Button(onClick = {
-                onSave(VaccineRecord(record?.id ?: nextId, childId, "Bổ sung", disease, vaccine, "0,5 ml", dose, date, facility, completed, !completed))
-            }) { Text("Lưu") }
+            Button(
+                colors = ButtonDefaults.buttonColors(containerColor = if (completed) Color(0xFFD81B60) else Color(0xFFE65100)),
+                onClick = {
+                    val grp = if (completed) "Đã tiêm" else "Lịch nhắc"
+                    onSave(VaccineRecord(record?.id ?: nextId, childId, grp, disease, vaccine, "0,5 ml", dose, date, facility, completed, !completed))
+                }
+            ) { Text(if (completed) "Lưu mũi tiêm" else "Lưu & Đặt chuông") }
         },
         dismissButton = {
             if (record != null) TextButton(onClick = onDelete) { Text("Xóa", color = Color.Red) }
