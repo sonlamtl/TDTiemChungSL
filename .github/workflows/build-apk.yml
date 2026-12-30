@@ -15,6 +15,7 @@ jobs:
 
       - name: Generate PNG App Icons
         run: |
+          rm -rf app/src/main/res/mipmap-anydpi-v26
           pip install pillow -q
           python3 -c '
           import os
@@ -24,14 +25,14 @@ jobs:
               os.makedirs(path, exist_ok=True)
               img = Image.new("RGBA", (size, size), (252, 228, 236, 255))
               d = ImageDraw.Draw(img)
-              m = int(size * 0.12)
-              d.rounded_rectangle([m, m, size - m, size - m], radius=int(size*0.24), fill=(216, 27, 96, 255))
-              cx, cy = size // 2, int(size * 0.30)
-              cw, ch = max(2, size // 26), max(6, size // 9)
+              shield = [(size*0.5, size*0.12), (size*0.84, size*0.25), (size*0.84, size*0.54), (size*0.5, size*0.90), (size*0.16, size*0.54), (size*0.16, size*0.25)]
+              d.polygon(shield, fill=(216, 27, 96, 255))
+              cx, cy = size // 2, int(size * 0.31)
+              cw, ch = max(2, size // 26), max(5, size // 11)
               d.rectangle([cx - cw, cy - ch, cx + cw, cy + ch], fill=(255, 255, 255, 255))
               d.rectangle([cx - ch, cy - cw, cx + ch, cy + cw], fill=(255, 255, 255, 255))
               try:
-                  font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", int(size * 0.34))
+                  font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", int(size * 0.32))
               except:
                   font = ImageFont.load_default()
               bbox = d.textbbox((0, 0), "SL", font=font)
