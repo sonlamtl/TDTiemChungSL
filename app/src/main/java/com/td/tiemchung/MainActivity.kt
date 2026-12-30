@@ -26,11 +26,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
+            AutoRequestPermissions()
             val context = LocalContext.current
             var children by remember { mutableStateOf(AppStorage.loadChildren(context)) }
             var selectedId by remember { mutableStateOf(children.firstOrNull()?.id ?: 1) }
             var allRecords by remember { mutableStateOf(AppStorage.loadRecords(context)) }
             var showEditChild by remember { mutableStateOf(false) }
+            var childToDelete by remember { mutableStateOf<ChildProfile?>(null) }
             var editingRecord by remember { mutableStateOf<VaccineRecord?>(null) }
             var showEditRecord by remember { mutableStateOf(false) }
             var defaultCompletedMode by remember { mutableStateOf(true) }
@@ -79,15 +81,29 @@ class MainActivity : ComponentActivity() {
                         val u = (children + ChildProfile(nextId, "BÉ THỨ $nextId", "01/01/2026", "Nữ", "NEW-00$nextId", "", "Chơn Thành, Đồng Nai", "0866.493.193")).toMutableList()
                         children = u; selectedId = nextId; AppStorage.saveChildren(context, u)
                     },
-                    onDeleteChild = { del ->
-                        val uC = children.filter { it.id != del.id }.toMutableList()
-                        val uR = allRecords.filter { it.childId != del.id }.toMutableList()
-                        children = uC; allRecords = uR; if (selectedId == del.id) selectedId = uC.first().id
-                        AppStorage.saveChildren(context, uC); AppStorage.saveRecords(context, uR)
-                    },
+                    onDeleteChild = { del -> childToDelete = del },
                     onPickAvatar = { avatarPicker.launch(arrayOf("image/*")) },
                     onEditChild = { showEditChild = true },
                     onEditRecord = { r -> editingRecord = r; defaultCompletedMode = r.isCompleted; showEditRecord = true }
+                )
+            }
+
+            childToDelete?.let { del ->
+                AlertDialog(
+                    onDismissRequest = { childToDelete = null },
+                    title = { Text("Xác nhận xóa hồ sơ") },
+                    text = { Text("Bạn có chắc muốn xóa hồ sơ của ${del.fullName} và toàn bộ lịch sử tiêm của bé này không?") },
+                    confirmButton = {
+                        Button(colors = ButtonDefaults.buttonColors(containerColor = Color.Red), onClick = {
+                            val uC = children.filter { it.id != del.id }.toMutableList()
+                            val uR = allRecords.filter { it.childId != del.id }.toMutableList()
+                            children = uC; allRecords = uR
+                            if (selectedId == del.id) selectedId = uC.first().id
+                            AppStorage.saveChildren(context, uC); AppStorage.saveRecords(context, uR)
+                            childToDelete = null
+                        }) { Text("Xóa") }
+                    },
+                    dismissButton = { TextButton(onClick = { childToDelete = null }) { Text("Hủy") } }
                 )
             }
 
@@ -95,7 +111,7 @@ class MainActivity : ComponentActivity() {
                 EditChildDialog(
                     child = selectedChild, canDelete = children.size > 1, onDismiss = { showEditChild = false },
                     onSave = { upd -> val u = children.map { if (it.id == upd.id) upd else it }.toMutableList(); children = u; AppStorage.saveChildren(context, u); showEditChild = false },
-                    onDelete = { val uC = children.filter { it.id != selectedChild.id }.toMutableList(); val uR = allRecords.filter { it.childId != selectedChild.id }.toMutableList(); children = uC; allRecords = uR; selectedId = uC.first().id; AppStorage.saveChildren(context, uC); AppStorage.saveRecords(context, uR); showEditChild = false }
+                    onDelete = { childToDelete = selectedChild; showEditChild = false }
                 )
             }
             if (showEditRecord && selectedChild != null) {
