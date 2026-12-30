@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
             var showEditChild by remember { mutableStateOf(false) }
             var editingRecord by remember { mutableStateOf<VaccineRecord?>(null) }
             var showEditRecord by remember { mutableStateOf(false) }
+            var defaultCompletedMode by remember { mutableStateOf(true) }
 
             val selectedChild = children.find { it.id == selectedId } ?: children.firstOrNull()
             val childRecords = allRecords.filter { it.childId == selectedChild?.id }
@@ -57,8 +58,20 @@ class MainActivity : ComponentActivity() {
                         actions = { IconButton(onClick = { selectedChild?.let { PdfExporter.exportAndPreviewPdf(context, it, childRecords) } }) { Icon(Icons.Default.PictureAsPdf, "PDF", tint = Color.White) } }
                     )
                 },
-                floatingActionButton = {
-                    ExtendedFloatingActionButton(onClick = { editingRecord = null; showEditRecord = true }, containerColor = Color(0xFFD81B60), contentColor = Color.White, icon = { Icon(Icons.Default.Add, null) }, text = { Text("Thêm mũi tiêm") })
+                bottomBar = {
+                    Row(modifier = Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(
+                            onClick = { editingRecord = null; defaultCompletedMode = true; showEditRecord = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD81B60)),
+                            modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)
+                        ) { Icon(Icons.Default.CheckCircle, null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Mũi đã tiêm", fontSize = 13.sp) }
+
+                        Button(
+                            onClick = { editingRecord = null; defaultCompletedMode = false; showEditRecord = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE65100)),
+                            modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)
+                        ) { Icon(Icons.Default.AlarmAdd, null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Mũi tiêm nhắc", fontSize = 13.sp) }
+                    }
                 }
             ) { pad ->
                 LazyColumn(modifier = Modifier.padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -102,7 +115,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     items(childRecords) { r ->
-                        Card(colors = CardDefaults.cardColors(containerColor = if (r.isCompleted) Color.White else Color(0xFFFFF3E0)), modifier = Modifier.fillMaxWidth().clickable { editingRecord = r; showEditRecord = true }) {
+                        Card(colors = CardDefaults.cardColors(containerColor = if (r.isCompleted) Color.White else Color(0xFFFFF3E0)), modifier = Modifier.fillMaxWidth().clickable { editingRecord = r; defaultCompletedMode = r.isCompleted; showEditRecord = true }) {
                             Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("${r.vaccineName} (${r.doseNumber})", fontWeight = FontWeight.Bold)
@@ -125,11 +138,4 @@ class MainActivity : ComponentActivity() {
             }
             if (showEditRecord && selectedChild != null) {
                 EditVaccineDialog(
-                    childId = selectedChild.id, record = editingRecord, nextId = (allRecords.maxOfOrNull { it.id } ?: 0) + 1, onDismiss = { showEditRecord = false },
-                    onSave = { rec -> val u = if (editingRecord == null) (allRecords + rec).toMutableList() else allRecords.map { if (it.id == rec.id) rec else it }.toMutableList(); allRecords = u; AppStorage.saveRecords(context, u); if (!rec.isCompleted) AlarmScheduler.scheduleReminder(context, rec.id + 100, selectedChild.fullName, rec.vaccineName, rec.dateAdministered); showEditRecord = false },
-                    onDelete = { val u = allRecords.filter { it.id != editingRecord!!.id }.toMutableList(); allRecords = u; AppStorage.saveRecords(context, u); showEditRecord = false }
-                )
-            }
-        }
-    }
-}
+                    childId = selectedChild.id, record = editingRecord, defaultCompleted = defaultCompletedMode, nextId = (allRecords.maxOfOrNull { it.id } ?: 0) + 1, onDismiss = { showEditRecord = false },
