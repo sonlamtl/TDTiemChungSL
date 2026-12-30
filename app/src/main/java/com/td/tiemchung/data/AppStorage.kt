@@ -5,30 +5,19 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 
 data class ChildProfile(
-    val id: Int,
-    val fullName: String,
-    val dob: String,
-    val gender: String,
-    val recordCode: String,
-    val nationalImmunizationId: String,
-    val address: String,
-    val phoneNumber: String,
-    val avatarUri: String? = null
+    val id: Int, val fullName: String, val dob: String, val gender: String,
+    val recordCode: String, val nationalImmunizationId: String,
+    val address: String, val phoneNumber: String, val avatarUri: String? = null,
+    val weight: String = "12,5 kg", val height: String = "86 cm"
 )
 
 data class VaccineRecord(
-    val id: Int,
-    val childId: Int,
-    val groupName: String,
-    val diseaseName: String,
-    val vaccineName: String,
-    val dosage: String,
-    val doseNumber: String,
-    val dateAdministered: String,
-    val facility: String,
-    val isCompleted: Boolean,
-    val enableAlarm: Boolean = true
+    val id: Int, val childId: Int, val groupName: String, val diseaseName: String,
+    val vaccineName: String, val dosage: String, val doseNumber: String,
+    val dateAdministered: String, val facility: String,
+    val isCompleted: Boolean, val enableAlarm: Boolean = true, val note: String = ""
 )
+
 
 object AppStorage {
     private val gson = Gson()
