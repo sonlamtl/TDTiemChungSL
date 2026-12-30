@@ -13,6 +13,34 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Generate PNG App Icons
+        run: |
+          pip install pillow -q
+          python3 -c '
+          import os
+          from PIL import Image, ImageDraw, ImageFont
+          for folder, size in [("mipmap-mdpi", 48), ("mipmap-hdpi", 72), ("mipmap-xhdpi", 96), ("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)]:
+              path = f"app/src/main/res/{folder}"
+              os.makedirs(path, exist_ok=True)
+              img = Image.new("RGBA", (size, size), (252, 228, 236, 255))
+              d = ImageDraw.Draw(img)
+              m = int(size * 0.12)
+              d.rounded_rectangle([m, m, size - m, size - m], radius=int(size*0.24), fill=(216, 27, 96, 255))
+              cx, cy = size // 2, int(size * 0.30)
+              cw, ch = max(2, size // 26), max(6, size // 9)
+              d.rectangle([cx - cw, cy - ch, cx + cw, cy + ch], fill=(255, 255, 255, 255))
+              d.rectangle([cx - ch, cy - cw, cx + ch, cy + cw], fill=(255, 255, 255, 255))
+              try:
+                  font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", int(size * 0.34))
+              except:
+                  font = ImageFont.load_default()
+              bbox = d.textbbox((0, 0), "SL", font=font)
+              tw = bbox[2] - bbox[0]
+              d.text(((size - tw) / 2, size * 0.43), "SL", fill=(255, 255, 255, 255), font=font)
+              img.save(f"{path}/ic_launcher.png")
+              img.save(f"{path}/ic_launcher_round.png")
+          '
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -27,7 +55,6 @@ jobs:
       - name: Build Debug APK
         run: |
           PROJECT_DIR=$(dirname $(find . -name "settings.gradle.kts" | head -n 1))
-          echo "Building project in: $PROJECT_DIR"
           cd "$PROJECT_DIR"
           gradle assembleDebug --stacktrace
 
