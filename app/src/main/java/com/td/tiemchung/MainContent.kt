@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
@@ -25,8 +26,13 @@ fun MainVaccinationBody(
     onDeleteChild: (ChildProfile) -> Unit, onPickAvatar: () -> Unit,
     onEditChild: () -> Unit, onEditRecord: (VaccineRecord) -> Unit
 ) {
+    val ctx = LocalContext.current
     var query by remember { mutableStateOf("") }
     var filterTab by remember { mutableStateOf(0) }
+    var allGrowth by remember { mutableStateOf(GrowthStorage.load(ctx)) }
+    var showAddGrowth by remember { mutableStateOf(false) }
+
+    val childGrowth = allGrowth.filter { it.childId == selectedChild?.id }
     val doneCount = records.count { it.isCompleted }
     val nextRec = records.filter { !it.isCompleted }.minByOrNull { try { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).parse(it.dateAdministered)?.time ?: Long.MAX_VALUE } catch (_: Exception) { Long.MAX_VALUE } }
     val daysLeft = nextRec?.let { try { TimeUnit.MILLISECONDS.toDays((SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).parse(it.dateAdministered)?.time ?: 0L) - System.currentTimeMillis()).coerceAtLeast(0) } catch (_: Exception) { null } }
@@ -34,7 +40,16 @@ fun MainVaccinationBody(
 
     LazyColumn(modifier = Modifier.padding(pad).padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { ChildSelectorRow(children, selectedChild?.id, onSelectChild, onAddChild, onDeleteChild) }
-        selectedChild?.let { child -> item { ChildInfoCard(child, onPickAvatar, onEditChild) } }
+        selectedChild?.let { child ->
+            item { ChildInfoCard(child, onPickAvatar, onEditChild) }
+            item {
+                GrowthTrackerCard(
+                    records = childGrowth,
+                    onAddClick = { showAddGrowth = true },
+                    onDeleteItem = { del -> val u = allGrowth.filter { it.id != del.id }.toMutableList(); allGrowth = u; GrowthStorage.save(ctx, u) }
+                )
+            }
+        }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9)), border = BorderStroke(1.dp, Color(0xFFA5D6A7)), modifier = Modifier.fillMaxWidth()) {
                 Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -51,19 +66,9 @@ fun MainVaccinationBody(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(value = query, onValueChange = { query = it }, placeholder = { Text("Tìm tên vắc-xin hoặc bệnh...", fontSize = 13.sp) }, leadingIcon = { Icon(Icons.Default.Search, null, Modifier.size(18.dp)) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val tabs = listOf(
-                        Triple("Tất cả (${records.size})", Color(0xFFD81B60), Color(0xFFFCE4EC)),
-                        Triple("Đã tiêm ($doneCount)", Color(0xFF2E7D32), Color(0xFFE8F5E9)),
-                        Triple("Sắp tới (${records.size - doneCount})", Color(0xFFE65100), Color(0xFFFFF3E0))
-                    )
+                    val tabs = listOf(Triple("Tất cả (${records.size})", Color(0xFFD81B60), Color(0xFFFCE4EC)), Triple("Đã tiêm ($doneCount)", Color(0xFF2E7D32), Color(0xFFE8F5E9)), Triple("Sắp tới (${records.size - doneCount})", Color(0xFFE65100), Color(0xFFFFF3E0)))
                     tabs.forEachIndexed { idx, (label, dark, light) ->
-                        val active = filterTab == idx
-                        FilterChip(
-                            selected = active, onClick = { filterTab = idx }, modifier = Modifier.weight(1f),
-                            colors = FilterChipDefaults.filterChipColors(containerColor = light, labelColor = dark, selectedContainerColor = dark, selectedLabelColor = Color.White),
-                            border = BorderStroke(1.dp, dark.copy(alpha = 0.5f)),
-                            label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-                        )
+                        FilterChip(selected = filterTab == idx, onClick = { filterTab = idx }, modifier = Modifier.weight(1f), colors = FilterChipDefaults.filterChipColors(containerColor = light, labelColor = dark, selectedContainerColor = dark, selectedLabelColor = Color.White), border = BorderStroke(1.dp, dark.copy(alpha = 0.5f)), label = { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) })
                     }
                 }
             }
@@ -84,5 +89,14 @@ fun MainVaccinationBody(
                 }
             }
         }
+    }
+
+    if (showAddGrowth && selectedChild != null) {
+        AddGrowthDialog(
+            childId = selectedChild.id,
+            nextId = (allGrowth.maxOfOrNull { it.id } ?: 0) + 1,
+            onDismiss = { showAddGrowth = false },
+            onSave = { rec -> val u = (allGrowth + rec).toMutableList(); allGrowth = u; GrowthStorage.save(ctx, u); showAddGrowth = false }
+        )
     }
 }
