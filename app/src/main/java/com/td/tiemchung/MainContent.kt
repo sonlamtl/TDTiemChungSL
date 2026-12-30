@@ -1,6 +1,6 @@
 package com.td.tiemchung
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,7 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import com.td.tiemchung.data.*
 import java.text.SimpleDateFormat
@@ -32,11 +32,11 @@ fun MainVaccinationBody(
     val daysLeft = nextRec?.let { try { TimeUnit.MILLISECONDS.toDays((SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).parse(it.dateAdministered)?.time ?: 0L) - System.currentTimeMillis()).coerceAtLeast(0) } catch (_: Exception) { null } }
     val filtered = records.filter { r -> (when (filterTab) { 1 -> r.isCompleted; 2 -> !r.isCompleted; else -> true }) && (query.isBlank() || r.vaccineName.contains(query, true) || r.diseaseName.contains(query, true)) }
 
-    LazyColumn(modifier = Modifier.padding(pad).padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(modifier = Modifier.padding(pad).padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { ChildSelectorRow(children, selectedChild?.id, onSelectChild, onAddChild, onDeleteChild) }
         selectedChild?.let { child -> item { ChildInfoCard(child, onPickAvatar, onEditChild) } }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9)), modifier = Modifier.fillMaxWidth()) {
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9)), border = BorderStroke(1.dp, Color(0xFFA5D6A7)), modifier = Modifier.fillMaxWidth()) {
                 Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Insights, null, Modifier.size(20.dp), tint = Color(0xFF2E7D32))
                     Spacer(Modifier.width(8.dp))
@@ -51,22 +51,25 @@ fun MainVaccinationBody(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(value = query, onValueChange = { query = it }, placeholder = { Text("Tìm tên vắc-xin hoặc bệnh...", fontSize = 13.sp) }, leadingIcon = { Icon(Icons.Default.Search, null, Modifier.size(18.dp)) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), singleLine = true)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = filterTab == 0, onClick = { filterTab = 0 }, modifier = Modifier.weight(1f), label = { Text("Tất cả (${records.size})", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) })
-                    FilterChip(selected = filterTab == 1, onClick = { filterTab = 1 }, modifier = Modifier.weight(1f), label = { Text("Đã tiêm ($doneCount)", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) })
-                    FilterChip(selected = filterTab == 2, onClick = { filterTab = 2 }, modifier = Modifier.weight(1f), label = { Text("Sắp tới (${records.size - doneCount})", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                    FilterChip(selected = filterTab == 0, onClick = { filterTab = 0 }, modifier = Modifier.weight(1f), label = { Text("Tất cả (${records.size})", fontSize = 11.sp, maxLines = 1) })
+                    FilterChip(selected = filterTab == 1, onClick = { filterTab = 1 }, modifier = Modifier.weight(1f), label = { Text("Đã tiêm ($doneCount)", fontSize = 11.sp, maxLines = 1) })
+                    FilterChip(selected = filterTab == 2, onClick = { filterTab = 2 }, modifier = Modifier.weight(1f), label = { Text("Sắp tới (${records.size - doneCount})", fontSize = 11.sp, maxLines = 1) })
                 }
             }
         }
         items(filtered) { r ->
-            Card(colors = CardDefaults.cardColors(containerColor = if (r.isCompleted) Color.White else Color(0xFFFFF3E0)), modifier = Modifier.fillMaxWidth().clickable { onEditRecord(r) }) {
-                Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("${r.vaccineName} (${r.doseNumber})", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Phòng bệnh: ${r.diseaseName}", fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Ngày: ${r.dateAdministered} | ${r.facility}", fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (r.note.isNotBlank()) Text("Ghi chú: ${r.note}", fontSize = 12.sp, color = Color(0xFFD81B60))
+            val bg = if (r.isCompleted) Color(0xFFF1F8E9) else Color(0xFFFFF3E0)
+            val accent = if (r.isCompleted) Color(0xFF2E7D32) else Color(0xFFE65100)
+            Card(colors = CardDefaults.cardColors(containerColor = bg), border = BorderStroke(1.dp, accent.copy(alpha = 0.4f)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().clickable { onEditRecord(r) }) {
+                Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(22.dp))
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("${r.vaccineName} • ${r.doseNumber}", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                        Text(r.diseaseName, fontSize = 12.sp, color = Color(0xFF333333), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                        Text("${r.dateAdministered} | ${r.facility}", fontSize = 11.5.sp, color = Color(0xFF555555), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                        if (r.note.isNotBlank()) Text("Ghi chú: ${r.note}", fontSize = 11.5.sp, color = Color(0xFFD81B60), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                     }
-                    Icon(if (r.isCompleted) Icons.Default.CheckCircle else Icons.Default.NotificationsActive, null, tint = if (r.isCompleted) Color(0xFF2E7D32) else Color(0xFFE65100))
+                    Icon(if (r.isCompleted) Icons.Default.CheckCircle else Icons.Default.NotificationsActive, null, Modifier.size(22.dp), tint = accent)
                 }
             }
         }
