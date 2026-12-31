@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://android.com">
-    <background android:drawable="@drawable/app_logo_bg"/>
+    <background android:drawable="@drawable/app_logo"/>
     <foreground>
         <inset
             android:drawable="@drawable/app_logo"
-            android:insetLeft="-10%"
-            android:insetRight="-10%"
-            android:insetTop="-10%"
-            android:insetBottom="-10%" />
+            android:insetLeft="0%"
+            android:insetRight="0%"
+            android:insetTop="0%"
+            android:insetBottom="0%" />
     </foreground>
 </adaptive-icon>
