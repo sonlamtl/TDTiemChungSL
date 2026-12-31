@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
             var showEditChild by remember { mutableStateOf(false) }
             var childToDelete by remember { mutableStateOf<ChildProfile?>(null) }
             var editingRecord by remember { mutableStateOf<VaccineRecord?>(null) }
+            var recordToDelete by remember { mutableStateOf<VaccineRecord?>(null) }
             var showEditRecord by remember { mutableStateOf(false) }
             var defaultCompletedMode by remember { mutableStateOf(true) }
 
@@ -124,10 +125,34 @@ class MainActivity : ComponentActivity() {
                     dismissButton = { TextButton(onClick = { childToDelete = null }) { Text("Hủy") } }
                 )
             }
+            recordToDelete?.let { delRec ->
+                AlertDialog(
+                    onDismissRequest = { recordToDelete = null },
+                    title = { Text("Xác nhận xóa mũi tiêm") },
+                    text = { Text("Bạn có chắc muốn xóa mũi tiêm \"${delRec.vaccineName}\" (ngày ${delRec.dateAdministered}) không?") },
+                    confirmButton = {
+                        Button(
+                            colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
+                            onClick = {
+                                val u = allRecords.filter { it.id != delRec.id }.toMutableList()
+                                allRecords = u
+                                AppStorage.saveRecords(context, u)
+                                recordToDelete = null
+                                showEditRecord = false
+                            }
+                        ) { Text("Xóa") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { recordToDelete = null }) { Text("Hủy") }
+                    }
+                )
+            }
+
             if (showEditChild && selectedChild != null) {
                 EditChildDialog(selectedChild, children.size > 1, { showEditChild = false }, { upd -> val u = children.map { if (it.id == upd.id) upd else it }.toMutableList(); children = u; AppStorage.saveChildren(context, u); showEditChild = false }, { childToDelete = selectedChild; showEditChild = false })
             }
-                       if (showEditRecord && selectedChild != null) {
+
+            if (showEditRecord && selectedChild != null) {
                 EditVaccineDialog(
                     childId = selectedChild.id,
                     record = editingRecord,
@@ -142,10 +167,7 @@ class MainActivity : ComponentActivity() {
                         showEditRecord = false
                     },
                     onDelete = {
-                        val u = allRecords.filter { it.id != editingRecord!!.id }.toMutableList()
-                        allRecords = u
-                        AppStorage.saveRecords(context, u)
-                        showEditRecord = false
+                        recordToDelete = editingRecord
                     }
                 )
             }
