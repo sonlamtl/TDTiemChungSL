@@ -69,8 +69,7 @@ fun GrowthTrackerCard(
             }
         }
     }
-
-    if (showChart) {
+        if (showChart) {
         AlertDialog(
             onDismissRequest = { showChart = false },
             title = { Text("Biểu đồ phát triển", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0D47A1)) },
@@ -139,3 +138,36 @@ fun GrowthTrackerCard(
             onDismissRequest = { deletingRecord = null },
             title = { Text("Xác nhận xóa", fontSize = 16.sp, fontWeight = FontWeight.Bold) },
             text = { Text("Bạn có chắc muốn xóa chỉ số mốc ${record.monthLabel} (${record.date}) không?", fontSize = 13.sp) },
+            confirmButton = { Button(colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)), onClick = { onDeleteItem(record); deletingRecord = null }) { Text("Xóa", maxLines = 1, softWrap = false) } },
+            dismissButton = { TextButton(onClick = { deletingRecord = null }) { Text("Hủy", maxLines = 1, softWrap = false) } }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddGrowthDialog(childId: Int, nextId: Int, initialRecord: GrowthRecord? = null, onDismiss: () -> Unit, onSave: (GrowthRecord) -> Unit) {
+    var month by remember { mutableStateOf(initialRecord?.monthLabel ?: "34 tháng") }
+    var date by remember { mutableStateOf(initialRecord?.date ?: "31/12/2026") }
+    var weight by remember { mutableStateOf(if (initialRecord?.weight == "-") "" else initialRecord?.weight ?: "") }
+    var height by remember { mutableStateOf(if (initialRecord?.height == "-") "" else initialRecord?.height ?: "") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (initialRecord != null) "Sửa chỉ số theo tháng" else "Cập nhật chỉ số theo tháng", fontSize = 16.sp, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(value = month, onValueChange = { month = it }, label = { Text("Mốc tháng (VD: 18 tháng)") }, singleLine = true)
+                OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("Ngày đo (dd/MM/yyyy)") }, singleLine = true)
+                OutlinedTextField(value = weight, onValueChange = { weight = it }, label = { Text("Cân nặng (VD: 13,2 kg)") }, singleLine = true)
+                OutlinedTextField(value = height, onValueChange = { height = it }, label = { Text("Chiều cao (VD: 92 cm)") }, singleLine = true)
+            }
+        },
+        confirmButton = {
+            Button(colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0)), onClick = {
+                if (weight.isNotBlank() || height.isNotBlank()) onSave(GrowthRecord(nextId, childId, month, date, weight.ifBlank { "-" }, height.ifBlank { "-" }))
+            }) { Text(if (initialRecord != null) "Cập nhật" else "Lưu chỉ số", maxLines = 1, softWrap = false) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Hủy", maxLines = 1, softWrap = false) } }
+    )
+}
