@@ -23,18 +23,21 @@ object PdfExporter {
         val pageH = 595
         val pink = Color.rgb(216, 27, 96)
         val blue = Color.rgb(21, 101, 192)
+        val tfNormal = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
+        val tfBold = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+
         val fill = Paint().apply { style = Paint.Style.FILL }
         val border = Paint().apply { color = Color.rgb(190, 190, 190); style = Paint.Style.STROKE; strokeWidth = 0.8f }
         val infoBorder = Paint().apply { color = Color.rgb(240, 175, 198); style = Paint.Style.STROKE; strokeWidth = 0.8f }
-        val titleP = Paint().apply { color = Color.WHITE; textSize = 14f; isFakeBoldText = true; isAntiAlias = true }
-        val secP = Paint().apply { color = pink; textSize = 11f; isFakeBoldText = true; isAntiAlias = true }
-        val thP = Paint().apply { color = Color.WHITE; textSize = 9f; isFakeBoldText = true; isAntiAlias = true }
-        val tdP = Paint().apply { color = Color.BLACK; textSize = 8.5f; isAntiAlias = true }
-        val tdB = Paint().apply { color = Color.BLACK; textSize = 8.5f; isFakeBoldText = true; isAntiAlias = true }
-        val lblP = Paint().apply { color = Color.rgb(136, 14, 79); textSize = 8.5f; isFakeBoldText = true; isAntiAlias = true }
+        val titleP = Paint().apply { color = Color.WHITE; textSize = 14.5f; typeface = tfBold; isAntiAlias = true }
+        val secP = Paint().apply { color = pink; textSize = 11.5f; typeface = tfBold; isAntiAlias = true }
+        val thP = Paint().apply { color = Color.WHITE; textSize = 9.5f; typeface = tfBold; isAntiAlias = true }
+        val tdP = Paint().apply { color = Color.BLACK; textSize = 9f; typeface = tfNormal; isAntiAlias = true }
+        val tdB = Paint().apply { color = Color.BLACK; textSize = 9f; typeface = tfBold; isAntiAlias = true }
+        val lblP = Paint().apply { color = Color.rgb(136, 14, 79); textSize = 9f; typeface = tfBold; isAntiAlias = true }
 
-        val tpNormal = TextPaint().apply { color = Color.BLACK; textSize = 8.2f; isAntiAlias = true }
-        val tpBold = TextPaint().apply { color = Color.BLACK; textSize = 8.2f; isFakeBoldText = true; isAntiAlias = true }
+        val tpNormal = TextPaint().apply { color = Color.BLACK; textSize = 8.8f; typeface = tfNormal; isAntiAlias = true }
+        val tpBold = TextPaint().apply { color = Color.BLACK; textSize = 8.8f; typeface = tfBold; isAntiAlias = true }
 
         fun makeLayout(text: String, paint: TextPaint, widthPx: Int, align: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL): StaticLayout {
             val safeW = widthPx.coerceAtLeast(10)
@@ -87,29 +90,29 @@ object PdfExporter {
         c.drawRect(iCols[0], y, iCols[3], y + row1H, fill)
         for (i in 0..2) c.drawRect(iCols[i], y, iCols[i + 1], y + row1H, infoBorder)
         c.drawText("Họ và tên bé: ", iCols[0] + 8f, y + 14.5f, lblP)
-        c.drawText(child.fullName.uppercase(), iCols[0] + 68f, y + 14.5f, tdB)
+        c.drawText(child.fullName.uppercase(), iCols[0] + 72f, y + 14.5f, tdB)
         c.drawText("Ngày sinh / Giới tính: ", iCols[1] + 8f, y + 14.5f, lblP)
-        c.drawText("${child.dob}  (${child.gender})", iCols[1] + 102f, y + 14.5f, tdP)
+        c.drawText("${child.dob}  (${child.gender})", iCols[1] + 106f, y + 14.5f, tdP)
         c.drawText("Chỉ số hiện tại: ", iCols[2] + 8f, y + 14.5f, lblP)
-        c.drawText("$displayWeight  |  $displayHeight", iCols[2] + 75f, y + 14.5f, tdB)
+        c.drawText("$displayWeight  |  $displayHeight", iCols[2] + 78f, y + 14.5f, tdB)
         y += row1H
 
         fill.color = Color.WHITE
         c.drawRect(iCols[0], y, iCols[3], y + row2H, fill)
         for (i in 0..2) c.drawRect(iCols[i], y, iCols[i + 1], y + row2H, infoBorder)
         c.drawText("Mã sổ / BN: ", iCols[0] + 8f, y + 14.5f, lblP)
-        c.drawText(child.recordCode, iCols[0] + 62f, y + 14.5f, tdP)
+        c.drawText(child.recordCode, iCols[0] + 65f, y + 14.5f, tdP)
         c.drawText("Mã tiêm chủng QG: ", iCols[1] + 8f, y + 14.5f, lblP)
-        c.drawText(child.nationalImmunizationId, iCols[1] + 92f, y + 14.5f, tdP)
+        c.drawText(child.nationalImmunizationId, iCols[1] + 96f, y + 14.5f, tdP)
         c.drawText("Số điện thoại: ", iCols[2] + 8f, y + 14.5f, lblP)
-        c.drawText(child.phoneNumber, iCols[2] + 72f, y + 14.5f, tdP)
+        c.drawText(child.phoneNumber, iCols[2] + 75f, y + 14.5f, tdP)
         y += row2H
 
         fill.color = Color.rgb(254, 245, 248)
         c.drawRect(iCols[0], y, iCols[3], y + row3H, fill)
         c.drawRect(iCols[0], y, iCols[3], y + row3H, infoBorder)
         c.drawText("Địa chỉ liên hệ: ", iCols[0] + 8f, y + 14.5f, lblP)
-        c.drawText(child.address, iCols[0] + 78f, y + 14.5f, tdP)
+        c.drawText(child.address, iCols[0] + 82f, y + 14.5f, tdP)
         y += row3H + 14f
         val groups = listOf(
             Triple("II. CÁC MŨI VẮC-XIN ĐÃ TIÊM", records.filter { it.isCompleted }, pink),
