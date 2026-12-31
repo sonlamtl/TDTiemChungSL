@@ -31,6 +31,7 @@ class MainActivity : ComponentActivity() {
             var children by remember { mutableStateOf(AppStorage.loadChildren(context)) }
             var selectedId by remember { mutableStateOf(children.firstOrNull()?.id ?: 1) }
             var allRecords by remember { mutableStateOf(AppStorage.loadRecords(context)) }
+            var allGrowth by remember { mutableStateOf(GrowthStorage.load(context)) }
             var showEditChild by remember { mutableStateOf(false) }
             var childToDelete by remember { mutableStateOf<ChildProfile?>(null) }
             var editingRecord by remember { mutableStateOf<VaccineRecord?>(null) }
@@ -39,6 +40,7 @@ class MainActivity : ComponentActivity() {
 
             val selectedChild = children.find { it.id == selectedId } ?: children.firstOrNull()
             val childRecords = allRecords.filter { it.childId == selectedChild?.id }
+            val childGrowth = allGrowth.filter { it.childId == selectedChild?.id }
 
             val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
                 if (uri != null && selectedChild != null) {
@@ -47,8 +49,19 @@ class MainActivity : ComponentActivity() {
                     children = u; AppStorage.saveChildren(context, u)
                 }
             }
-            val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> uri?.let { BackupHelper.exportJson(context, it) } }
-            val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { BackupHelper.importJson(context, it) { c, r -> children = c; allRecords = r; selectedId = c.first().id } } }
+            val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+                uri?.let { BackupHelper.exportJson(context, it) }
+            }
+            val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                uri?.let {
+                    BackupHelper.importJson(context, it) { c, r, g ->
+                        children = c
+                        allRecords = r
+                        allGrowth = g
+                        selectedId = c.first().id
+                    }
+                }
+            }
 
             Scaffold(
                 topBar = {
@@ -58,7 +71,7 @@ class MainActivity : ComponentActivity() {
                         actions = {
                             IconButton(onClick = { backupLauncher.launch("SaoLuu_TiemChung_SL.json") }) { Icon(Icons.Default.CloudUpload, "Sao lưu", tint = Color.White) }
                             IconButton(onClick = { restoreLauncher.launch(arrayOf("application/json", "*/*")) }) { Icon(Icons.Default.CloudDownload, "Khôi phục", tint = Color.White) }
-                            IconButton(onClick = { selectedChild?.let { PdfExporter.exportAndPreviewPdf(context, it, childRecords) } }) { Icon(Icons.Default.PictureAsPdf, "PDF", tint = Color.White) }
+                            IconButton(onClick = { selectedChild?.let { PdfExporter.exportAndPreviewPdf(context, it, childRecords, childGrowth) } }) { Icon(Icons.Default.PictureAsPdf, "PDF", tint = Color.White) }
                         }
                     )
                 },
@@ -75,6 +88,8 @@ class MainActivity : ComponentActivity() {
             ) { pad ->
                 MainVaccinationBody(
                     pad = pad, children = children, selectedChild = selectedChild, records = childRecords,
+                    allGrowth = allGrowth,
+                    onGrowthChanged = { allGrowth = it },
                     onSelectChild = { selectedId = it },
                     onAddChild = {
                         val nextId = (children.maxOfOrNull { it.id } ?: 1) + 1
@@ -97,9 +112,10 @@ class MainActivity : ComponentActivity() {
                         Button(colors = ButtonDefaults.buttonColors(containerColor = Color.Red), onClick = {
                             val uC = children.filter { it.id != del.id }.toMutableList()
                             val uR = allRecords.filter { it.childId != del.id }.toMutableList()
-                            children = uC; allRecords = uR
+                            val uG = allGrowth.filter { it.childId != del.id }.toMutableList()
+                            children = uC; allRecords = uR; allGrowth = uG
                             if (selectedId == del.id) selectedId = uC.first().id
-                            AppStorage.saveChildren(context, uC); AppStorage.saveRecords(context, uR)
+                            AppStorage.saveChildren(context, uC); AppStorage.saveRecords(context, uR); GrowthStorage.save(context, uG)
                             childToDelete = null
                         }) { Text("Xóa") }
                     },
