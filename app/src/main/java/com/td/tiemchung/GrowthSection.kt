@@ -20,7 +20,7 @@ fun GrowthTrackerCard(
     records: List<GrowthRecord>,
     onAddClick: () -> Unit,
     onDeleteItem: (GrowthRecord) -> Unit,
-    onUpdateItem: ((GrowthRecord) -> Unit)? = null
+    onUpdateItem: (GrowthRecord) -> Unit
 ) {
     var editingRecord by remember { mutableStateOf<GrowthRecord?>(null) }
     var deletingRecord by remember { mutableStateOf<GrowthRecord?>(null) }
@@ -139,12 +139,7 @@ fun GrowthTrackerCard(
             initialRecord = record,
             onDismiss = { editingRecord = null },
             onSave = { updated ->
-                if (onUpdateItem != null) {
-                    onUpdateItem(updated)
-                } else {
-                    onDeleteItem(record)
-                    onUpdateItem?.invoke(updated)
-                }
+                onUpdateItem(updated)
                 editingRecord = null
             }
         )
