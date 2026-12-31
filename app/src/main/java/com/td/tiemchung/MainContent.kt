@@ -22,14 +22,15 @@ import java.util.concurrent.TimeUnit
 @Composable
 fun MainVaccinationBody(
     pad: PaddingValues, children: List<ChildProfile>, selectedChild: ChildProfile?,
-    records: List<VaccineRecord>, onSelectChild: (Int) -> Unit, onAddChild: () -> Unit,
+    records: List<VaccineRecord>, allGrowth: List<GrowthRecord>,
+    onGrowthChanged: (MutableList<GrowthRecord>) -> Unit,
+    onSelectChild: (Int) -> Unit, onAddChild: () -> Unit,
     onDeleteChild: (ChildProfile) -> Unit, onPickAvatar: () -> Unit,
     onEditChild: () -> Unit, onEditRecord: (VaccineRecord) -> Unit
 ) {
     val ctx = LocalContext.current
     var query by remember { mutableStateOf("") }
     var filterTab by remember { mutableStateOf(0) }
-    var allGrowth by remember { mutableStateOf(GrowthStorage.load(ctx)) }
     var showAddGrowth by remember { mutableStateOf(false) }
 
     val childGrowth = allGrowth.filter { it.childId == selectedChild?.id }
@@ -62,12 +63,12 @@ fun MainVaccinationBody(
                     onAddClick = { showAddGrowth = true },
                     onDeleteItem = { del ->
                         val u = allGrowth.filter { it.id != del.id }.toMutableList()
-                        allGrowth = u
+                        onGrowthChanged(u)
                         GrowthStorage.save(ctx, u)
                     },
                     onUpdateItem = { updated ->
                         val u = allGrowth.map { if (it.id == updated.id) updated else it }.toMutableList()
-                        allGrowth = u
+                        onGrowthChanged(u)
                         GrowthStorage.save(ctx, u)
                     }
                 )
@@ -119,7 +120,12 @@ fun MainVaccinationBody(
             childId = selectedChild.id,
             nextId = (allGrowth.maxOfOrNull { it.id } ?: 0) + 1,
             onDismiss = { showAddGrowth = false },
-            onSave = { rec -> val u = (allGrowth + rec).toMutableList(); allGrowth = u; GrowthStorage.save(ctx, u); showAddGrowth = false }
+            onSave = { rec ->
+                val u = (allGrowth + rec).toMutableList()
+                onGrowthChanged(u)
+                GrowthStorage.save(ctx, u)
+                showAddGrowth = false
+            }
         )
     }
 }
