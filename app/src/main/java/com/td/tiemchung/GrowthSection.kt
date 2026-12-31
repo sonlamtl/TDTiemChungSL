@@ -208,14 +208,6 @@ fun GrowthTrackerCard(
 
 @Composable
 fun GrowthChartDialog(records: List<GrowthRecord>, onDismiss: () -> Unit) {
-    fun parseNum(str: String): Float? {
-        val clean = str.replace(",", ".").replace(Regex("[^0-9.]"), "")
-        return clean.toFloatOrNull()
-    }
-
-    val weights = records.map { parseNum(it.weight) }
-    val heights = records.map { parseNum(it.height) }
-
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -234,3 +226,7 @@ fun GrowthChartDialog(records: List<GrowthRecord>, onDismiss: () -> Unit) {
                         Text("Cân nặng (kg)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(10.dp).background(Color(0xFFE65100), CircleShape))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Chiều cao (cm)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE65100))
+                    }
