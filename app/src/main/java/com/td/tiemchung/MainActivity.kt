@@ -127,6 +127,28 @@ class MainActivity : ComponentActivity() {
             if (showEditChild && selectedChild != null) {
                 EditChildDialog(selectedChild, children.size > 1, { showEditChild = false }, { upd -> val u = children.map { if (it.id == upd.id) upd else it }.toMutableList(); children = u; AppStorage.saveChildren(context, u); showEditChild = false }, { childToDelete = selectedChild; showEditChild = false })
             }
-            if (showEditRecord && selectedChild != null) {
-                EditVaccineDialog(selectedChild.id, editingRecord, defaultCompletedMode, (allRecords.maxOfOrNull { it.id } ?: 0) + 1, { showEditRecord = false }, { rec ->
-                    val u = if (editingRecord == null) (allRecords + rec).toMutableList() else allRecords.map { if (it.id == rec.id) rec else it }.toMutableList()
+                       if (showEditRecord && selectedChild != null) {
+                EditVaccineDialog(
+                    childId = selectedChild.id,
+                    record = editingRecord,
+                    defaultCompleted = defaultCompletedMode,
+                    nextId = (allRecords.maxOfOrNull { it.id } ?: 0) + 1,
+                    onDismiss = { showEditRecord = false },
+                    onSave = { rec ->
+                        val u = if (editingRecord == null) (allRecords + rec).toMutableList() else allRecords.map { if (it.id == rec.id) rec else it }.toMutableList()
+                        allRecords = u
+                        AppStorage.saveRecords(context, u)
+                        scheduleSmartReminders(selectedChild.fullName, rec)
+                        showEditRecord = false
+                    },
+                    onDelete = {
+                        val u = allRecords.filter { it.id != editingRecord!!.id }.toMutableList()
+                        allRecords = u
+                        AppStorage.saveRecords(context, u)
+                        showEditRecord = false
+                    }
+                )
+            }
+        }
+    }
+}
