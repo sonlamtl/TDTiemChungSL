@@ -33,6 +33,12 @@ fun MainVaccinationBody(
     var showAddGrowth by remember { mutableStateOf(false) }
 
     val childGrowth = allGrowth.filter { it.childId == selectedChild?.id }
+    val latestGrowth = childGrowth.maxWithOrNull(
+        compareBy<GrowthRecord> {
+            try { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).parse(it.date)?.time ?: 0L } catch (_: Exception) { 0L }
+        }.thenBy { it.id }
+    )
+
     val doneCount = records.count { it.isCompleted }
     val nextRec = records.filter { !it.isCompleted }.minByOrNull { try { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).parse(it.dateAdministered)?.time ?: Long.MAX_VALUE } catch (_: Exception) { Long.MAX_VALUE } }
     val daysLeft = nextRec?.let { try { TimeUnit.MILLISECONDS.toDays((SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).parse(it.dateAdministered)?.time ?: 0L) - System.currentTimeMillis()).coerceAtLeast(0) } catch (_: Exception) { null } }
@@ -41,12 +47,29 @@ fun MainVaccinationBody(
     LazyColumn(modifier = Modifier.padding(pad).padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { ChildSelectorRow(children, selectedChild?.id, onSelectChild, onAddChild, onDeleteChild) }
         selectedChild?.let { child ->
-            item { ChildInfoCard(child, onPickAvatar, onEditChild) }
+            item {
+                ChildInfoCard(
+                    child = child,
+                    onPickAvatar = onPickAvatar,
+                    onEdit = onEditChild,
+                    latestWeight = latestGrowth?.weight,
+                    latestHeight = latestGrowth?.height
+                )
+            }
             item {
                 GrowthTrackerCard(
                     records = childGrowth,
                     onAddClick = { showAddGrowth = true },
-                    onDeleteItem = { del -> val u = allGrowth.filter { it.id != del.id }.toMutableList(); allGrowth = u; GrowthStorage.save(ctx, u) }
+                    onDeleteItem = { del ->
+                        val u = allGrowth.filter { it.id != del.id }.toMutableList()
+                        allGrowth = u
+                        GrowthStorage.save(ctx, u)
+                    },
+                    onUpdateItem = { updated ->
+                        val u = allGrowth.map { if (it.id == updated.id) updated else it }.toMutableList()
+                        allGrowth = u
+                        GrowthStorage.save(ctx, u)
+                    }
                 )
             }
         }
