@@ -71,13 +71,11 @@ object PdfExporter {
             }
         }
 
-        // Banner tiêu đề trang ngang
         fill.color = pink
         c.drawRect(25f, 18f, 817f, 62f, fill)
         c.drawText("SỔ THEO DÕI TIÊM CHỦNG & PHÁT TRIỂN - TD TIÊM CHỦNG SL", 38f, 38f, titleP)
         c.drawText("HỒ SƠ SỨC KHỎE NHI KHOA CHUẨN Y TẾ (BẢN ĐẦY ĐỦ CHI TIẾT)", 38f, 54f, thP)
 
-        // I. THÔNG TIN HÀNH CHÍNH CHIA ĐỀU 3 CỘT CÂN ĐỐI (25 -> 289 -> 553 -> 817, mỗi cột 264pt)
         var y = 76f
         c.drawText("I. THÔNG TIN HÀNH CHÍNH CỦA BÉ", 25f, y, secP); y += 6f
         val iCols = floatArrayOf(25f, 289f, 553f, 817f)
@@ -85,7 +83,6 @@ object PdfExporter {
         val row2H = 22f
         val row3H = 22f
 
-        // Hàng 1: Họ tên | Ngày sinh & Giới tính | Cân nặng & Chiều cao
         fill.color = Color.rgb(252, 228, 236)
         c.drawRect(iCols[0], y, iCols[3], y + row1H, fill)
         for (i in 0..2) c.drawRect(iCols[i], y, iCols[i + 1], y + row1H, infoBorder)
@@ -97,7 +94,6 @@ object PdfExporter {
         c.drawText("$displayWeight  |  $displayHeight", iCols[2] + 75f, y + 14.5f, tdB)
         y += row1H
 
-        // Hàng 2: Mã số sổ / BN | Mã tiêm chủng quốc gia | Số điện thoại
         fill.color = Color.WHITE
         c.drawRect(iCols[0], y, iCols[3], y + row2H, fill)
         for (i in 0..2) c.drawRect(iCols[i], y, iCols[i + 1], y + row2H, infoBorder)
@@ -109,14 +105,12 @@ object PdfExporter {
         c.drawText(child.phoneNumber, iCols[2] + 72f, y + 14.5f, tdP)
         y += row2H
 
-        // Hàng 3: Địa chỉ liên hệ trải rộng toàn chiều ngang 792pt
         fill.color = Color.rgb(254, 245, 248)
         c.drawRect(iCols[0], y, iCols[3], y + row3H, fill)
         c.drawRect(iCols[0], y, iCols[3], y + row3H, infoBorder)
         c.drawText("Địa chỉ liên hệ: ", iCols[0] + 8f, y + 14.5f, lblP)
         c.drawText(child.address, iCols[0] + 78f, y + 14.5f, tdP)
         y += row3H + 14f
-
         val groups = listOf(
             Triple("II. CÁC MŨI VẮC-XIN ĐÃ TIÊM", records.filter { it.isCompleted }, pink),
             Triple("III. LỊCH HẸN TIÊM NHẮC LẠI", records.filter { !it.isCompleted }, Color.rgb(230, 81, 0))
@@ -130,13 +124,19 @@ object PdfExporter {
                 drawHeader(y, color); y += 22f
 
                 list.forEachIndexed { idx, r ->
+                    val formattedFacility = r.facility
+                        .replace(" (", "\n(")
+                        .replace("(", "\n(")
+                        .replace("\n\n", "\n")
+                        .trimStart('\n')
+
                     val vals = arrayOf(
                         "${idx + 1}",
                         r.diseaseName,
                         r.vaccineName,
                         r.doseNumber,
                         r.dateAdministered,
-                        r.facility,
+                        formattedFacility,
                         fmtCost(r.cost),
                         r.note.ifBlank { "-" }
                     )
@@ -182,7 +182,6 @@ object PdfExporter {
             }
         }
 
-        // IV. BẢNG THEO DÕI CHỈ SỐ CÂN NẶNG - CHIỀU CAO
         if (growthRecords.isNotEmpty()) {
             if (y > 490f) { doc.finishPage(page); pageNum++; page = doc.startPage(PdfDocument.PageInfo.Builder(pageW, pageH, pageNum).create()); c = page.canvas; y = 30f }
             secP.color = blue
@@ -218,4 +217,3 @@ object PdfExporter {
         PdfTableHelper.saveAndOpen(context, doc, "So_Tiem_Chung_${child.fullName.replace(" ", "_")}.pdf")
     }
 }
-
