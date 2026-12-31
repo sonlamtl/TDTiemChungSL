@@ -162,71 +162,46 @@ fun GrowthTrackerCard(
     }
 
     if (showChart) {
-        GrowthChartDialog(records = records, onDismiss = { showChart = false })
-    }
-
-    editingRecord?.let { record ->
-        AddGrowthDialog(
-            childId = record.childId,
-            nextId = record.id,
-            initialRecord = record,
-            onDismiss = { editingRecord = null },
-            onSave = { updated ->
-                onUpdateItem(updated)
-                editingRecord = null
-            }
-        )
-    }
-
-    deletingRecord?.let { record ->
         AlertDialog(
-            onDismissRequest = { deletingRecord = null },
-            title = { Text("Xác nhận xóa", fontSize = 16.sp, fontWeight = FontWeight.Bold) },
-            text = {
-                Text(
-                    "Bạn có chắc muốn xóa chỉ số mốc ${record.monthLabel} (${record.date}) không?",
-                    fontSize = 13.sp
-                )
-            },
-            confirmButton = {
-                Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
-                    onClick = {
-                        onDeleteItem(record)
-                        deletingRecord = null
-                    }
-                ) { Text("Xóa", maxLines = 1, softWrap = false) }
-            },
-            dismissButton = {
-                TextButton(onClick = { deletingRecord = null }) {
-                    Text("Hủy", maxLines = 1, softWrap = false)
+            onDismissRequest = { showChart = false },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.ShowChart, null, tint = Color(0xFF1565C0), modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Biểu đồ phát triển", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0D47A1))
                 }
-            }
-        )
-    }
-}
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(10.dp).background(Color(0xFF1565C0), CircleShape))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Cân nặng (kg)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(10.dp).background(Color(0xFFE65100), CircleShape))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Chiều cao (cm)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE65100))
+                        }
+                    }
 
-@Composable
-fun GrowthChartDialog(records: List<GrowthRecord>, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.ShowChart, null, tint = Color(0xFF1565C0), modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Biểu đồ phát triển", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0D47A1))
-            }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(10.dp).background(Color(0xFF1565C0), CircleShape))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Cân nặng (kg)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(10.dp).background(Color(0xFFE65100), CircleShape))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Chiều cao (cm)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE65100))
-                    }
+                    listOf(true, false).forEach { isWeight ->
+                        val title = if (isWeight) "Đường tăng trưởng Cân nặng" else "Đường tăng trưởng Chiều cao"
+                        val lineColor = if (isWeight) Color(0xFF1565C0) else Color(0xFFE65100)
+                        val bgColor = if (isWeight) Color(0xFFF3F8FF) else Color(0xFFFFF8F1)
+                        val rawTexts = records.map { if (isWeight) it.weight else it.height }
+                        val values = rawTexts.map { str ->
+                            str.replace(",", ".").replace(Regex("[^0-9.]"), "").toFloatOrNull()
+                        }
+                        val validVals = values.filterNotNull()
+
+                        Surface(
+                            color = bgColor,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, lineColor.copy(alpha = 0.25f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(8.dp)) {
+                                Text(title, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = lineColor)
+                                if (validVals.isEmpty()) {
