@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.*
 import android.graphics.pdf.PdfDocument
 import com.td.tiemchung.data.*
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -21,13 +22,15 @@ object PdfExporter {
         val border = Paint().apply { color = Color.rgb(190, 190, 190); style = Paint.Style.STROKE; strokeWidth = 0.8f }
         val titleP = Paint().apply { color = Color.WHITE; textSize = 14f; isFakeBoldText = true; isAntiAlias = true }
         val secP = Paint().apply { color = pink; textSize = 11f; isFakeBoldText = true; isAntiAlias = true }
-        val thP = Paint().apply { color = Color.WHITE; textSize = 9.5f; isFakeBoldText = true; isAntiAlias = true }
-        val tdP = Paint().apply { color = Color.BLACK; textSize = 9f; isAntiAlias = true }
-        val tdB = Paint().apply { color = Color.BLACK; textSize = 9f; isFakeBoldText = true; isAntiAlias = true }
+        val thP = Paint().apply { color = Color.WHITE; textSize = 9f; isFakeBoldText = true; isAntiAlias = true }
+        val tdP = Paint().apply { color = Color.BLACK; textSize = 8.5f; isAntiAlias = true }
+        val tdB = Paint().apply { color = Color.BLACK; textSize = 8.5f; isFakeBoldText = true; isAntiAlias = true }
 
-        val cols = floatArrayOf(25f, 55f, 175f, 275f, 345f, 420f, 570f)
-        val headers = arrayOf("STT", "Bệnh phòng ngừa", "Tên vắc-xin", "Mũi số", "Ngày tiêm", "Cơ sở tiêm chủng")
+        val cols = floatArrayOf(25f, 50f, 150f, 235f, 295f, 360f, 495f, 570f)
+        val headers = arrayOf("STT", "Bệnh phòng ngừa", "Tên vắc-xin", "Mũi số", "Ngày tiêm", "Cơ sở tiêm chủng", "Chi phí")
         fun cut(s: String, m: Int) = if (s.length > m) s.substring(0, m - 2) + ".." else s
+        val moneyFmt = NumberFormat.getNumberInstance(Locale("vi", "VN"))
+        fun fmtCost(v: Long) = if (v > 0L) "${moneyFmt.format(v)}đ" else "-"
 
         val latestGrowth = growthRecords.maxWithOrNull(
             compareBy<GrowthRecord> {
@@ -43,8 +46,11 @@ object PdfExporter {
 
         fun drawHeader(yTop: Float, bg: Int) {
             fill.color = bg
-            c.drawRect(cols[0], yTop, cols[6], yTop + 22f, fill)
-            for (i in 0..5) { c.drawRect(cols[i], yTop, cols[i + 1], yTop + 22f, border); c.drawText(headers[i], cols[i] + 5f, yTop + 15f, thP) }
+            c.drawRect(cols[0], yTop, cols[7], yTop + 22f, fill)
+            for (i in 0..6) {
+                c.drawRect(cols[i], yTop, cols[i + 1], yTop + 22f, border)
+                c.drawText(headers[i], cols[i] + 4f, yTop + 15f, thP)
+            }
         }
 
         fill.color = pink
@@ -70,18 +76,30 @@ object PdfExporter {
 
         groups.forEach { (title, list, color) ->
             if (list.isNotEmpty()) {
-                if (y > 700f) { doc.finishPage(page); pageNum++; page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNum).create()); c = page.canvas; y = 35f }
+                if (y > 680f) { doc.finishPage(page); pageNum++; page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNum).create()); c = page.canvas; y = 35f }
+                secP.color = color
                 c.drawText("$title (${list.size} MŨI)", 25f, y, secP); y += 8f
                 drawHeader(y, color); y += 22f
                 list.forEachIndexed { idx, r ->
-                    if (y > 790f) { doc.finishPage(page); pageNum++; page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNum).create()); c = page.canvas; y = 35f; drawHeader(y, color); y += 22f }
+                    if (y > 780f) { doc.finishPage(page); pageNum++; page = doc.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNum).create()); c = page.canvas; y = 35f; drawHeader(y, color); y += 22f }
                     fill.color = if (idx % 2 == 1) Color.rgb(248, 249, 250) else Color.WHITE
-                    c.drawRect(cols[0], y, cols[6], y + 20f, fill)
-                    val vals = arrayOf("${idx + 1}", cut(r.diseaseName, 22), cut(r.vaccineName, 18), cut(r.doseNumber, 13), r.dateAdministered, cut(r.facility, 26))
-                    for (i in 0..5) { c.drawRect(cols[i], y, cols[i + 1], y + 20f, border); c.drawText(vals[i], cols[i] + 5f, y + 14f, if (i == 2) tdB else tdP) }
+                    c.drawRect(cols[0], y, cols[7], y + 20f, fill)
+                    val vals = arrayOf("${idx + 1}", cut(r.diseaseName, 19), cut(r.vaccineName, 16), cut(r.doseNumber, 11), r.dateAdministered, cut(r.facility, 23), fmtCost(r.cost))
+                    for (i in 0..6) {
+                        c.drawRect(cols[i], y, cols[i + 1], y + 20f, border)
+                        c.drawText(vals[i], cols[i] + 4f, y + 14f, if (i == 2 || i == 6) tdB else tdP)
+                    }
                     y += 20f
                 }
-                y += 20f
+                // Dòng tổng cộng chi phí cuối mỗi bảng
+                val subTotal = list.sumOf { it.cost }
+                fill.color = Color.rgb(255, 248, 225)
+                c.drawRect(cols[0], y, cols[7], y + 22f, fill)
+                c.drawRect(cols[0], y, cols[6], y + 22f, border)
+                c.drawRect(cols[6], y, cols[7], y + 22f, border)
+                c.drawText("TỔNG CHI PHÍ MỤC NÀY:", cols[4] + 4f, y + 15f, tdB)
+                c.drawText(if (subTotal > 0L) "${moneyFmt.format(subTotal)}đ" else "0đ", cols[6] + 4f, y + 15f, tdB)
+                y += 38f
             }
         }
 
