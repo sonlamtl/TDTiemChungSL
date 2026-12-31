@@ -1,4 +1,5 @@
 package com.td.tiemchung
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -13,139 +14,143 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.td.tiemchung.data.*
+
 @Composable
 fun GrowthTrackerCard(
-records: List,
-onAddClick: () -> Unit,
-onDeleteItem: (GrowthRecord) -> Unit
+    records: List<GrowthRecord>,
+    onAddClick: () -> Unit,
+    onDeleteItem: (GrowthRecord) -> Unit
 ) {
-Card(
-colors = CardDefaults.cardColors(containerColor = Color(0xFFE3F2FD)),
-border = BorderStroke(1.dp, Color(0xFF90CAF9)),
-shape = RoundedCornerShape(12.dp),
-modifier = Modifier.fillMaxWidth()
-) {
-Column(
-modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-verticalArrangement = Arrangement.spacedBy(6.dp)
-) {
-Row(
-verticalAlignment = Alignment.CenterVertically,
-modifier = Modifier.fillMaxWidth()
-) {
-Icon(
-imageVector = Icons.Default.MonitorWeight,
-contentDescription = null,
-modifier = Modifier.size(16.dp),
-tint = Color(0xFF1565C0)
-)
-Spacer(Modifier.width(5.dp))
-Text(
-text = "Cân nặng & Chiều cao",
-fontWeight = FontWeight.Bold,
-fontSize = 12.sp,
-color = Color(0xFF0D47A1),
-maxLines = 1,
-softWrap = false,
-overflow = TextOverflow.Ellipsis,
-modifier = Modifier.weight(1f)
-)
-Spacer(Modifier.width(6.dp))
-Surface(
-onClick = onAddClick,
-shape = RoundedCornerShape(14.dp),
-color = Color.White,
-border = BorderStroke(1.dp, Color(0xFF1565C0))
-) {
-Text(
-text = "+ Cập nhật",
-fontSize = 11.sp,
-fontWeight = FontWeight.Bold,
-color = Color(0xFF1565C0),
-maxLines = 1,
-softWrap = false,
-modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-)
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFE3F2FD)),
+        border = BorderStroke(1.dp, Color(0xFF90CAF9)),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Default.MonitorWeight,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = Color(0xFF1565C0)
+                )
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    text = "Cân nặng & Chiều cao",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    color = Color(0xFF0D47A1),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(6.dp))
+                Surface(
+                    onClick = onAddClick,
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, Color(0xFF1565C0))
+                ) {
+                    Text(
+                        text = "+ Cập nhật",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF1565C0),
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+            if (records.isEmpty()) {
+                Text(
+                    text = "Chưa có dữ liệu. Bấm '+ Cập nhật' để thêm.",
+                    fontSize = 11.sp,
+                    color = Color(0xFF555555),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(records) { g ->
+                        Surface(
+                            color = Color.White,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, Color(0xFFBBDEFB))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(
+                                        text = "${g.monthLabel} (${g.date})",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp,
+                                        color = Color(0xFF1565C0),
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                    Text(
+                                        text = "Nặng: ${g.weight} • Cao: ${g.height}",
+                                        fontSize = 11.sp,
+                                        color = Color(0xFF333333),
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                                Spacer(Modifier.width(6.dp))
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Xóa",
+                                    modifier = Modifier
+                                        .size(14.dp)
+                                        .clickable { onDeleteItem(g) },
+                                    tint = Color.Gray
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
-}
-if (records.isEmpty()) {
-Text(
-text = "Chưa có dữ liệu. Bấm '+ Cập nhật' để thêm.",
-fontSize = 11.sp,
-color = Color(0xFF555555),
-maxLines = 1,
-softWrap = false,
-overflow = TextOverflow.Ellipsis
-)
-} else {
-LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-items(records) { g ->
-Surface(
-color = Color.White,
-shape = RoundedCornerShape(8.dp),
-border = BorderStroke(1.dp, Color(0xFFBBDEFB))
-) {
-Row(
-modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-verticalAlignment = Alignment.CenterVertically
-) {
-Column {
-Text(
-text = "g.monthLabel ({g.date})",
-fontWeight = FontWeight.Bold,
-fontSize = 11.sp,
-color = Color(0xFF1565C0),
-maxLines = 1,
-softWrap = false
-)
-Text(
-text = "Nặng: g.weight • Cao: {g.height}",
-fontSize = 11.sp,
-color = Color(0xFF333333),
-maxLines = 1,
-softWrap = false
-)
-}
-Spacer(Modifier.width(6.dp))
-Icon(
-imageVector = Icons.Default.Close,
-contentDescription = "Xóa",
-modifier = Modifier
-.size(14.dp)
-.clickable { onDeleteItem(g) },
-tint = Color.Gray
-)
-}
-}
-}
-}
-}
-}
-}
-}
+
 @Composable
 fun AddGrowthDialog(childId: Int, nextId: Int, onDismiss: () -> Unit, onSave: (GrowthRecord) -> Unit) {
-var month by remember { mutableStateOf("34 tháng") }
-var date by remember { mutableStateOf("31/12/2026") }
-var weight by remember { mutableStateOf("") }
-var height by remember { mutableStateOf("") }
-AlertDialog(
-onDismissRequest = onDismiss,
-title = { Text("Cập nhật chỉ số theo tháng", fontSize = 16.sp, fontWeight = FontWeight.Bold) },
-text = {
-Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-OutlinedTextField(value = month, onValueChange = { month = it }, label = { Text("Mốc tháng (VD: 18 tháng)") }, singleLine = true)
-OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("Ngày đo (dd/MM/yyyy)") }, singleLine = true)
-OutlinedTextField(value = weight, onValueChange = { weight = it }, label = { Text("Cân nặng (VD: 13,2 kg)") }, singleLine = true)
-OutlinedTextField(value = height, onValueChange = { height = it }, label = { Text("Chiều cao (VD: 92 cm)") }, singleLine = true)
+    var month by remember { mutableStateOf("34 tháng") }
+    var date by remember { mutableStateOf("31/12/2026") }
+    var weight by remember { mutableStateOf("") }
+    var height by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Cập nhật chỉ số theo tháng", fontSize = 16.sp, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(value = month, onValueChange = { month = it }, label = { Text("Mốc tháng (VD: 18 tháng)") }, singleLine = true)
+                OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("Ngày đo (dd/MM/yyyy)") }, singleLine = true)
+                OutlinedTextField(value = weight, onValueChange = { weight = it }, label = { Text("Cân nặng (VD: 13,2 kg)") }, singleLine = true)
+                OutlinedTextField(value = height, onValueChange = { height = it }, label = { Text("Chiều cao (VD: 92 cm)") }, singleLine = true)
+            }
+        },
+        confirmButton = {
+            Button(colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0)), onClick = {
+                if (weight.isNotBlank() || height.isNotBlank()) {
+                    onSave(GrowthRecord(nextId, childId, month, date, weight.ifBlank { "-" }, height.ifBlank { "-" }))
+                }
+            }) { Text("Lưu chỉ số", maxLines = 1, softWrap = false) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Hủy", maxLines = 1, softWrap = false) } }
+    )
 }
-},
-confirmButton = {
-Button(colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0)), onClick = {
-if (weight.isNotBlank() || height.isNotBlank()) {
-onSave(GrowthRecord(nextId, childId, month, date, weight.ifBlank { "-" }, height.ifBlank { "-" }))
-}
-}) { Text("Lưu chỉ số", maxLines = 1, softWrap = false) }
-},
-dismissButton = { TextButton(onClick = onDismiss) { Text("Hủy", maxLines = 1, softWrap = false) } }
-)}
