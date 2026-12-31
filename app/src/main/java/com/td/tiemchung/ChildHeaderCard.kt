@@ -41,7 +41,16 @@ fun ChildSelectorRow(children: List<ChildProfile>, selectedId: Int?, onSelect: (
 }
 
 @Composable
-fun ChildInfoCard(child: ChildProfile, onPickAvatar: () -> Unit, onEdit: () -> Unit) {
+fun ChildInfoCard(
+    child: ChildProfile,
+    onPickAvatar: () -> Unit,
+    onEdit: () -> Unit,
+    latestWeight: String? = null,
+    latestHeight: String? = null
+) {
+    val displayWeight = latestWeight?.takeIf { it.isNotBlank() && it != "-" } ?: child.weight
+    val displayHeight = latestHeight?.takeIf { it.isNotBlank() && it != "-" } ?: child.height
+
     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFCE4EC)), modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(modifier = Modifier.size(56.dp).clip(CircleShape).background(Color.White).border(2.dp, Color(0xFFD81B60), CircleShape).clickable { onPickAvatar() }, contentAlignment = Alignment.Center) {
@@ -52,7 +61,7 @@ fun ChildInfoCard(child: ChildProfile, onPickAvatar: () -> Unit, onEdit: () -> U
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(child.fullName, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color(0xFFD81B60))
                 Text("Ngày sinh: ${child.dob} | Giới tính: ${child.gender}", fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("Cân nặng: ${child.weight} | Cao: ${child.height}", fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                Text("Cân nặng: $displayWeight | Cao: $displayHeight", fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                 Text("Mã TCQG: ${child.nationalImmunizationId}", fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("Địa chỉ: ${child.address}", fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
