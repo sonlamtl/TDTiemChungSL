@@ -1,7 +1,6 @@
 package com.td.tiemchung
 
-import android.content.Context
-import android.content.Intent
+import android.content.*
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -50,20 +49,10 @@ class MainActivity : ComponentActivity() {
                 if (rec.isCompleted) return
                 val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
                 val targetDate = try { sdf.parse(rec.dateAdministered) } catch (_: Exception) { null } ?: return
-                val offsets = listOf(0 to "", 3 to " (Còn 3 ngày)", 7 to " (Còn 7 ngày)")
-                offsets.forEachIndexed { idx, (daysBefore, suffix) ->
-                    val cal = Calendar.getInstance().apply {
-                        time = targetDate
-                        add(Calendar.DAY_OF_YEAR, -daysBefore)
-                    }
+                listOf(0 to "", 3 to " (Còn 3 ngày)", 7 to " (Còn 7 ngày)").forEachIndexed { idx, (daysBefore, suffix) ->
+                    val cal = Calendar.getInstance().apply { time = targetDate; add(Calendar.DAY_OF_YEAR, -daysBefore) }
                     if (cal.timeInMillis >= System.currentTimeMillis() - 86400000L) {
-                        AlarmScheduler.scheduleReminder(
-                            context,
-                            rec.id * 10 + idx + 100,
-                            childName,
-                            rec.vaccineName + suffix,
-                            sdf.format(cal.time)
-                        )
+                        AlarmScheduler.scheduleReminder(context, rec.id * 10 + idx + 100, childName, rec.vaccineName + suffix, sdf.format(cal.time))
                     }
                 }
             }
@@ -79,18 +68,9 @@ class MainActivity : ComponentActivity() {
                     children = u; AppStorage.saveChildren(context, u)
                 }
             }
-            val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-                uri?.let { BackupHelper.exportJson(context, it) }
-            }
+            val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> uri?.let { BackupHelper.exportJson(context, it) } }
             val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                uri?.let {
-                    BackupHelper.importJson(context, it) { c, r, g ->
-                        children = c
-                        allRecords = r
-                        allGrowth = g
-                        selectedId = c.first().id
-                    }
-                }
+                uri?.let { BackupHelper.importJson(context, it) { c, r, g -> children = c; allRecords = r; allGrowth = g; selectedId = c.first().id } }
             }
 
             Scaffold(
@@ -99,11 +79,7 @@ class MainActivity : ComponentActivity() {
                         title = { Text("TD Tiêm Chủng SL", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 17.sp) },
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = primaryColor),
                         actions = {
-                            IconButton(onClick = {
-                                val next = (themeIdx + 1) % themeOptions.size
-                                themeIdx = next
-                                prefs.edit().putInt("theme_idx", next).apply()
-                            }) { Icon(Icons.Default.Palette, "Đổi màu", tint = Color.White) }
+                            IconButton(onClick = { val next = (themeIdx + 1) % themeOptions.size; themeIdx = next; prefs.edit().putInt("theme_idx", next).apply() }) { Icon(Icons.Default.Palette, "Đổi màu", tint = Color.White) }
                             IconButton(onClick = { backupLauncher.launch("SaoLuu_TiemChung_SL.json") }) { Icon(Icons.Default.CloudUpload, "Sao lưu", tint = Color.White) }
                             IconButton(onClick = { restoreLauncher.launch(arrayOf("application/json", "*/*")) }) { Icon(Icons.Default.CloudDownload, "Khôi phục", tint = Color.White) }
                             IconButton(onClick = { selectedChild?.let { PdfExporter.exportAndPreviewPdf(context, it, childRecords, childGrowth) } }) { Icon(Icons.Default.PictureAsPdf, "PDF", tint = Color.White) }
@@ -122,36 +98,35 @@ class MainActivity : ComponentActivity() {
                 }
             ) { pad ->
                 MainVaccinationBody(
-                    pad = pad, children = children, selectedChild = selectedChild, records = childRecords,
-                    allGrowth = allGrowth,
-                    themeColor = primaryColor,
-                    onGrowthChanged = { allGrowth = it },
-                    onSelectChild = { selectedId = it },
+                    pad = pad, children = children, selectedChild = selectedChild, records = childRecords, allGrowth = allGrowth, themeColor = primaryColor,
+                    onGrowthChanged = { allGrowth = it }, onSelectChild = { selectedId = it },
                     onAddChild = {
                         val nextId = (children.maxOfOrNull { it.id } ?: 1) + 1
                         val u = (children + ChildProfile(nextId, "BÉ THỨ $nextId", "01/01/2026", "Nữ", "NEW-00$nextId", "", "Chơn Thành, Đồng Nai", "0866.493.193")).toMutableList()
                         children = u; selectedId = nextId; AppStorage.saveChildren(context, u)
                     },
-                    onDeleteChild = { del -> childToDelete = del },
-                    onPickAvatar = { avatarPicker.launch(arrayOf("image/*")) },
-                    onEditChild = { showEditChild = true },
-                    onEditRecord = { r -> editingRecord = r; defaultCompletedMode = r.isCompleted; showEditRecord = true }
+                    onDeleteChild = { del -> childToDelete = del }, onPickAvatar = { avatarPicker.launch(arrayOf("image/*")) },
+                    onEditChild = { showEditChild = true }, onEditRecord = { r -> editingRecord = r; defaultCompletedMode = r.isCompleted; showEditRecord = true }
                 )
             }
 
             childToDelete?.let { del ->
                 AlertDialog(
-                    onDismissRequest = { childToDelete = null },
-                    title = { Text("Xác nhận xóa hồ sơ") },
+                    onDismissRequest = { childToDelete = null }, title = { Text("Xác nhận xóa hồ sơ") },
                     text = { Text("Bạn có chắc muốn xóa hồ sơ của ${del.fullName} và toàn bộ lịch sử tiêm của bé này không?") },
                     confirmButton = {
                         Button(colors = ButtonDefaults.buttonColors(containerColor = Color.Red), onClick = {
-                            val uC = children.filter { it.id != del.id }.toMutableList()
-                            val uR = allRecords.filter { it.childId != del.id }.toMutableList()
-                            val uG = allGrowth.filter { it.childId != del.id }.toMutableList()
-                            children = uC; allRecords = uR; allGrowth = uG
-                            if (selectedId == del.id) selectedId = uC.first().id
-                            AppStorage.saveChildren(context, uC); AppStorage.saveRecords(context, uR); GrowthStorage.save(context, uG)
-                            childToDelete = null
+                            val uC = children.filter { it.id != del.id }.toMutableList(); val uR = allRecords.filter { it.childId != del.id }.toMutableList(); val uG = allGrowth.filter { it.childId != del.id }.toMutableList()
+                            children = uC; allRecords = uR; allGrowth = uG; if (selectedId == del.id) selectedId = uC.first().id
+                            AppStorage.saveChildren(context, uC); AppStorage.saveRecords(context, uR); GrowthStorage.save(context, uG); childToDelete = null
                         }) { Text("Xóa") }
                     },
+                    dismissButton = { TextButton(onClick = { childToDelete = null }) { Text("Hủy") } }
+                )
+            }
+            if (showEditChild && selectedChild != null) {
+                EditChildDialog(selectedChild, children.size > 1, { showEditChild = false }, { upd -> val u = children.map { if (it.id == upd.id) upd else it }.toMutableList(); children = u; AppStorage.saveChildren(context, u); showEditChild = false }, { childToDelete = selectedChild; showEditChild = false })
+            }
+            if (showEditRecord && selectedChild != null) {
+                EditVaccineDialog(selectedChild.id, editingRecord, defaultCompletedMode, (allRecords.maxOfOrNull { it.id } ?: 0) + 1, { showEditRecord = false }, { rec ->
+                    val u = if (editingRecord == null) (allRecords + rec).toMutableList() else allRecords.map { if (it.id == rec.id) rec else it }.toMutableList()
