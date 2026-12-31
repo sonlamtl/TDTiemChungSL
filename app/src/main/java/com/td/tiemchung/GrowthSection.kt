@@ -3,14 +3,20 @@ package com.td.tiemchung
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.td.tiemchung.data.*
@@ -24,6 +30,7 @@ fun GrowthTrackerCard(
 ) {
     var editingRecord by remember { mutableStateOf<GrowthRecord?>(null) }
     var deletingRecord by remember { mutableStateOf<GrowthRecord?>(null) }
+    var showChart by remember { mutableStateOf(false) }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = Color(0xFFE3F2FD)),
@@ -56,7 +63,30 @@ fun GrowthTrackerCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.width(6.dp))
+                if (records.isNotEmpty()) {
+                    Surface(
+                        onClick = { showChart = true },
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFF1565C0)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                        ) {
+                            Icon(Icons.Default.ShowChart, null, Modifier.size(12.dp), tint = Color.White)
+                            Spacer(Modifier.width(3.dp))
+                            Text(
+                                text = "Biểu đồ",
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(5.dp))
+                }
                 Surface(
                     onClick = onAddClick,
                     shape = RoundedCornerShape(14.dp),
@@ -65,7 +95,7 @@ fun GrowthTrackerCard(
                 ) {
                     Text(
                         text = "+ Cập nhật",
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF1565C0),
                         maxLines = 1,
@@ -131,7 +161,10 @@ fun GrowthTrackerCard(
         }
     }
 
-    // Hộp thoại sửa nhanh khi chạm vào thẻ dữ liệu
+    if (showChart) {
+        GrowthChartDialog(records = records, onDismiss = { showChart = false })
+    }
+
     editingRecord?.let { record ->
         AddGrowthDialog(
             childId = record.childId,
@@ -145,7 +178,6 @@ fun GrowthTrackerCard(
         )
     }
 
-    // Hộp thoại xác nhận trước khi xóa
     deletingRecord?.let { record ->
         AlertDialog(
             onDismissRequest = { deletingRecord = null },
@@ -175,42 +207,30 @@ fun GrowthTrackerCard(
 }
 
 @Composable
-fun AddGrowthDialog(
-    childId: Int,
-    nextId: Int,
-    initialRecord: GrowthRecord? = null,
-    onDismiss: () -> Unit,
-    onSave: (GrowthRecord) -> Unit
-) {
-    var month by remember { mutableStateOf(initialRecord?.monthLabel ?: "34 tháng") }
-    var date by remember { mutableStateOf(initialRecord?.date ?: "31/12/2026") }
-    var weight by remember { mutableStateOf(if (initialRecord?.weight == "-") "" else initialRecord?.weight ?: "") }
-    var height by remember { mutableStateOf(if (initialRecord?.height == "-") "" else initialRecord?.height ?: "") }
+fun GrowthChartDialog(records: List<GrowthRecord>, onDismiss: () -> Unit) {
+    fun parseNum(str: String): Float? {
+        val clean = str.replace(",", ".").replace(Regex("[^0-9.]"), "")
+        return clean.toFloatOrNull()
+    }
+
+    val weights = records.map { parseNum(it.weight) }
+    val heights = records.map { parseNum(it.height) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(
-                text = if (initialRecord != null) "Sửa chỉ số theo tháng" else "Cập nhật chỉ số theo tháng",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(value = month, onValueChange = { month = it }, label = { Text("Mốc tháng (VD: 18 tháng)") }, singleLine = true)
-                OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("Ngày đo (dd/MM/yyyy)") }, singleLine = true)
-                OutlinedTextField(value = weight, onValueChange = { weight = it }, label = { Text("Cân nặng (VD: 13,2 kg)") }, singleLine = true)
-                OutlinedTextField(value = height, onValueChange = { height = it }, label = { Text("Chiều cao (VD: 92 cm)") }, singleLine = true)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.ShowChart, null, tint = Color(0xFF1565C0), modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Biểu đồ phát triển", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0D47A1))
             }
         },
-        confirmButton = {
-            Button(colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0)), onClick = {
-                if (weight.isNotBlank() || height.isNotBlank()) {
-                    onSave(GrowthRecord(nextId, childId, month, date, weight.ifBlank { "-" }, height.ifBlank { "-" }))
-                }
-            }) { Text(if (initialRecord != null) "Cập nhật" else "Lưu chỉ số", maxLines = 1, softWrap = false) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Hủy", maxLines = 1, softWrap = false) } }
-    )
-}
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(10.dp).background(Color(0xFF1565C0), CircleShape))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Cân nặng (kg)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1565C0))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
