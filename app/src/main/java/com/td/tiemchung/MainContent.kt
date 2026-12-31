@@ -119,3 +119,31 @@ fun MainVaccinationBody(
                     }
                     Surface(color = Color(0xFFFFF8E1), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("Thống kê chi phí tiêm chủng", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFFF57F17))
+                            Text("• Đã chi trả: ${moneyFmt.format(totalSpent)} VNĐ", fontSize = 12.sp)
+                            Text("• Dự kiến sắp tới: ${moneyFmt.format(totalUpcomingCost)} VNĐ", fontSize = 12.sp)
+                            Text("• Tổng cộng: ${moneyFmt.format(totalSpent + totalUpcomingCost)} VNĐ", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Surface(color = Color(0xFFE3F2FD), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Lịch nhắc thông minh (7 - 3 - 0 ngày)", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF0D47A1))
+                            if (upcomingList.isEmpty()) Text("Bé đã hoàn thành tất cả các mũi tiêm!", fontSize = 12.sp)
+                            else upcomingList.forEach { u ->
+                                val dLeft = try { TimeUnit.MILLISECONDS.toDays((SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).parse(u.dateAdministered)?.time ?: 0L) - System.currentTimeMillis()).coerceAtLeast(0) } catch (_: Exception) { null }
+                                Text("• ${u.vaccineName} (${u.doseNumber}): ${u.dateAdministered}${if (dLeft != null) " (còn $dLeft ngày)" else ""}", fontSize = 11.5.sp)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { Button(colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)), onClick = { showProgressDetail = false }) { Text("Đóng") } }
+        )
+    }
+
+    if (showAddGrowth && selectedChild != null) {
+        AddGrowthDialog(selectedChild.id, (allGrowth.maxOfOrNull { it.id } ?: 0) + 1, onDismiss = { showAddGrowth = false }) { rec ->
+            val u = (allGrowth + rec).toMutableList(); onGrowthChanged(u); GrowthStorage.save(ctx, u); showAddGrowth = false
+        }
+    }
+}
