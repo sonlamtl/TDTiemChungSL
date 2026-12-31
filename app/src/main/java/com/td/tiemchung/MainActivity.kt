@@ -1,5 +1,6 @@
 package com.td.tiemchung
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -20,6 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import com.td.tiemchung.data.*
 import com.td.tiemchung.utils.*
+import java.text.SimpleDateFormat
+import java.util.*
 
 class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
@@ -28,6 +31,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             AutoRequestPermissions()
             val context = LocalContext.current
+            val prefs = remember { context.getSharedPreferences("td_vaccine", Context.MODE_PRIVATE) }
+            val themeOptions = listOf(Color(0xFFD81B60), Color(0xFF1565C0), Color(0xFF00897B), Color(0xFF6A1B9A))
+            var themeIdx by remember { mutableStateOf(prefs.getInt("theme_idx", 0).coerceIn(0, themeOptions.lastIndex)) }
+            val primaryColor = themeOptions[themeIdx]
+
             var children by remember { mutableStateOf(AppStorage.loadChildren(context)) }
             var selectedId by remember { mutableStateOf(children.firstOrNull()?.id ?: 1) }
             var allRecords by remember { mutableStateOf(AppStorage.loadRecords(context)) }
@@ -37,6 +45,28 @@ class MainActivity : ComponentActivity() {
             var editingRecord by remember { mutableStateOf<VaccineRecord?>(null) }
             var showEditRecord by remember { mutableStateOf(false) }
             var defaultCompletedMode by remember { mutableStateOf(true) }
+
+            fun scheduleSmartReminders(childName: String, rec: VaccineRecord) {
+                if (rec.isCompleted) return
+                val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                val targetDate = try { sdf.parse(rec.dateAdministered) } catch (_: Exception) { null } ?: return
+                val offsets = listOf(0 to "", 3 to " (Còn 3 ngày)", 7 to " (Còn 7 ngày)")
+                offsets.forEachIndexed { idx, (daysBefore, suffix) ->
+                    val cal = Calendar.getInstance().apply {
+                        time = targetDate
+                        add(Calendar.DAY_OF_YEAR, -daysBefore)
+                    }
+                    if (cal.timeInMillis >= System.currentTimeMillis() - 86400000L) {
+                        AlarmScheduler.scheduleReminder(
+                            context,
+                            rec.id * 10 + idx + 100,
+                            childName,
+                            rec.vaccineName + suffix,
+                            sdf.format(cal.time)
+                        )
+                    }
+                }
+            }
 
             val selectedChild = children.find { it.id == selectedId } ?: children.firstOrNull()
             val childRecords = allRecords.filter { it.childId == selectedChild?.id }
@@ -66,9 +96,14 @@ class MainActivity : ComponentActivity() {
             Scaffold(
                 topBar = {
                     TopAppBar(
-                        title = { Text("TD Tiêm Chủng SL", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 18.sp) },
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFFD81B60)),
+                        title = { Text("TD Tiêm Chủng SL", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 17.sp) },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = primaryColor),
                         actions = {
+                            IconButton(onClick = {
+                                val next = (themeIdx + 1) % themeOptions.size
+                                themeIdx = next
+                                prefs.edit().putInt("theme_idx", next).apply()
+                            }) { Icon(Icons.Default.Palette, "Đổi màu", tint = Color.White) }
                             IconButton(onClick = { backupLauncher.launch("SaoLuu_TiemChung_SL.json") }) { Icon(Icons.Default.CloudUpload, "Sao lưu", tint = Color.White) }
                             IconButton(onClick = { restoreLauncher.launch(arrayOf("application/json", "*/*")) }) { Icon(Icons.Default.CloudDownload, "Khôi phục", tint = Color.White) }
                             IconButton(onClick = { selectedChild?.let { PdfExporter.exportAndPreviewPdf(context, it, childRecords, childGrowth) } }) { Icon(Icons.Default.PictureAsPdf, "PDF", tint = Color.White) }
@@ -77,7 +112,7 @@ class MainActivity : ComponentActivity() {
                 },
                 bottomBar = {
                     Row(modifier = Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(onClick = { editingRecord = null; defaultCompletedMode = true; showEditRecord = true }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD81B60)), modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
+                        Button(onClick = { editingRecord = null; defaultCompletedMode = true; showEditRecord = true }, colors = ButtonDefaults.buttonColors(containerColor = primaryColor), modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
                             Icon(Icons.Default.CheckCircle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Mũi đã tiêm", fontSize = 13.sp)
                         }
                         Button(onClick = { editingRecord = null; defaultCompletedMode = false; showEditRecord = true }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE65100)), modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
@@ -89,6 +124,7 @@ class MainActivity : ComponentActivity() {
                 MainVaccinationBody(
                     pad = pad, children = children, selectedChild = selectedChild, records = childRecords,
                     allGrowth = allGrowth,
+                    themeColor = primaryColor,
                     onGrowthChanged = { allGrowth = it },
                     onSelectChild = { selectedId = it },
                     onAddChild = {
@@ -119,24 +155,3 @@ class MainActivity : ComponentActivity() {
                             childToDelete = null
                         }) { Text("Xóa") }
                     },
-                    dismissButton = { TextButton(onClick = { childToDelete = null }) { Text("Hủy") } }
-                )
-            }
-
-            if (showEditChild && selectedChild != null) {
-                EditChildDialog(
-                    child = selectedChild, canDelete = children.size > 1, onDismiss = { showEditChild = false },
-                    onSave = { upd -> val u = children.map { if (it.id == upd.id) upd else it }.toMutableList(); children = u; AppStorage.saveChildren(context, u); showEditChild = false },
-                    onDelete = { childToDelete = selectedChild; showEditChild = false }
-                )
-            }
-            if (showEditRecord && selectedChild != null) {
-                EditVaccineDialog(
-                    childId = selectedChild.id, record = editingRecord, defaultCompleted = defaultCompletedMode, nextId = (allRecords.maxOfOrNull { it.id } ?: 0) + 1, onDismiss = { showEditRecord = false },
-                    onSave = { rec -> val u = if (editingRecord == null) (allRecords + rec).toMutableList() else allRecords.map { if (it.id == rec.id) rec else it }.toMutableList(); allRecords = u; AppStorage.saveRecords(context, u); if (!rec.isCompleted) AlarmScheduler.scheduleReminder(context, rec.id + 100, selectedChild.fullName, rec.vaccineName, rec.dateAdministered); showEditRecord = false },
-                    onDelete = { val u = allRecords.filter { it.id != editingRecord!!.id }.toMutableList(); allRecords = u; AppStorage.saveRecords(context, u); showEditRecord = false }
-                )
-            }
-        }
-    }
-}
