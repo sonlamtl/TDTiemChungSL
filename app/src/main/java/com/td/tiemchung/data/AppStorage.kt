@@ -15,9 +15,9 @@ data class VaccineRecord(
     val id: Int, val childId: Int, val groupName: String, val diseaseName: String,
     val vaccineName: String, val dosage: String, val doseNumber: String,
     val dateAdministered: String, val facility: String,
-    val isCompleted: Boolean, val enableAlarm: Boolean = true, val note: String = ""
+    val isCompleted: Boolean, val enableAlarm: Boolean = true, val note: String = "",
+    val cost: Long = 0L
 )
-
 
 object AppStorage {
     private val gson = Gson()
